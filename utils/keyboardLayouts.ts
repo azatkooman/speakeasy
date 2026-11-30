@@ -63,6 +63,12 @@ const LAYOUTS: Record<AppLanguage, KeyboardLayout> = {
     rows: ['qwertyuiop', 'asdfghjklñ', 'zxcvbnm'],
     accents: ['á', 'é', 'í', 'ó', 'ú', 'ü', '¿', '¡'],
   },
+  // QWERTZ, as on a German keyboard: z and y swap, and ü ö ä sit at the end of
+  // the rows where a German keyboard has them. ß goes after m on the bottom row.
+  de: {
+    rows: ['qwertzuiopü', 'asdfghjklöä', 'yxcvbnmß'],
+    accents: [],
+  },
 };
 
 /** The keyboard for `language`. Falls back to English for an unknown code. */

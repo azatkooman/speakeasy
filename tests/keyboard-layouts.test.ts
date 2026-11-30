@@ -34,6 +34,10 @@ describe('every shipped language has a usable keyboard', () => {
     expect(canType('fr', 'être')).toBe(true);
     expect(canType('ru', 'ёлка')).toBe(true);
     expect(canType('en', 'hello')).toBe(true);
+    expect(canType('de', 'mädchen')).toBe(true);
+    expect(canType('de', 'groß')).toBe(true);
+    expect(canType('de', 'tschüss')).toBe(true);
+    expect(canType('de', 'käse')).toBe(true);
   });
 
   it('gives each language its own locale layout, not QWERTY for everything', () => {
@@ -41,6 +45,7 @@ describe('every shipped language has a usable keyboard', () => {
     expect(getKeyboardLayout('ru').rows[0].startsWith('йцуке')).toBe(true);
     expect(getKeyboardLayout('es').rows[1]).toContain('ñ');
     expect(getKeyboardLayout('en').rows[0]).toBe('qwertyuiop');
+    expect(getKeyboardLayout('de').rows[0].startsWith('qwertz')).toBe(true);
   });
 
   it('puts ё beside е rather than on its own row', () => {
@@ -53,6 +58,7 @@ describe('every shipped language has a usable keyboard', () => {
     expect(getKeyboardLayout('fr').accents.length).toBeGreaterThan(0);
     expect(getKeyboardLayout('en').accents).toEqual([]);
     expect(getKeyboardLayout('ru').accents).toEqual([]);
+    expect(getKeyboardLayout('de').accents).toEqual([]);
   });
 
   it('falls back to English for a code it does not know', () => {

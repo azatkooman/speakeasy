@@ -61,9 +61,9 @@ describe('the voice that speaks a card', () => {
     expect(tagPassed()).toBe('fr-FR');
   });
 
-  it('still honours the interface language for the other three', async () => {
+  it('still honours the interface language for the others', async () => {
     const voice = await loadVoice();
-    for (const [lang, tag] of [['ru', 'ru-RU'], ['fr', 'fr-FR'], ['es', 'es-ES']] as const) {
+    for (const [lang, tag] of [['ru', 'ru-RU'], ['fr', 'fr-FR'], ['es', 'es-ES'], ['de', 'de-DE']] as const) {
       await voice.speak({ text: 'x', language: lang });
       expect(tagPassed()).toBe(tag);
     }

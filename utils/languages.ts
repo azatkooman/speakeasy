@@ -26,6 +26,7 @@ export const LANGUAGES: LanguageOption[] = [
   { code: 'ru', nativeLabel: 'Русский',  bcp47: 'ru-RU', voiceTestPhrase: 'Привет, это проверка голоса' },
   { code: 'fr', nativeLabel: 'Français', bcp47: 'fr-FR', voiceTestPhrase: 'Bonjour, ceci est un test vocal' },
   { code: 'es', nativeLabel: 'Español',  bcp47: 'es-ES', voiceTestPhrase: 'Hola, esto es una prueba de voz' },
+  { code: 'de', nativeLabel: 'Deutsch',  bcp47: 'de-DE', voiceTestPhrase: 'Hallo, das ist ein Stimmtest' },
 ];
 
 export const getLanguageOption = (code: AppLanguage): LanguageOption =>

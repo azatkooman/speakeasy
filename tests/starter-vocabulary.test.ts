@@ -55,6 +55,7 @@ describe('identity and position are language-independent', () => {
     expect(vocabLabel('vocab.water', 'ru')).toBe('вода');
     expect(vocabLabel('vocab.water', 'fr')).toBe('eau');
     expect(vocabLabel('vocab.water', 'es')).toBe('agua');
+    expect(vocabLabel('vocab.water', 'de')).toBe('Wasser');
     expect(vocabLabel('vocab.nope', 'en')).toBeUndefined();
     expect(vocabLabel('not-a-vocab-key', 'en')).toBeUndefined();
   });
@@ -66,6 +67,18 @@ describe('identity and position are language-independent', () => {
     expect(idxOf('i_want')).toBe(0);
     LANGUAGES.forEach(l => {
       expect(CORE_RAIL[0].labels[l.code]).toBeTruthy();
+    });
+  });
+
+  it('has a label for every word in every language, with no two cells in a folder saying the same thing', () => {
+    // German, like Spanish, has one word for tomorrow and morning (morgen).
+    LANGUAGES.forEach(l => {
+      ALL_VOCAB.forEach(w => expect(w.labels[l.code], `${w.id} in ${l.code}`).toBeTruthy());
+      [CORE_RAIL, ...Object.values(FOLDER_VOCAB)].forEach(group => {
+        const labels = group.map(w => w.labels[l.code].toLowerCase());
+        const dupes = labels.filter((x, i) => labels.indexOf(x) !== i);
+        expect(dupes, `${l.code}`).toEqual([]);
+      });
     });
   });
 

@@ -93,7 +93,7 @@ export interface SavedSentence {
   createdAt: number;
 }
 
-export type AppLanguage = 'en' | 'ru' | 'fr' | 'es';
+export type AppLanguage = 'en' | 'ru' | 'fr' | 'es' | 'de';
 
 export type GridSize = 'small' | 'medium' | 'large';
 

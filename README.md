@@ -72,7 +72,7 @@ key), so it has to survive every visual change.
   their peers
 - Parent mode behind a 1.5s press-and-hold
 
-**Languages** — English, Russian, French, Spanish for the interface, vocabulary and speech. The
+**Languages** — English, Russian, French, Spanish, German for the interface, vocabulary and speech. The
 speaking voice is set separately from the interface, so a family can use any voice installed on the
 device — German, Kazakh, anything — without waiting for the interface to be translated.
 
