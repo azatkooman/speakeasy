@@ -421,8 +421,11 @@ body {
  * swallowed.
  *
  * Three 24px controls do not fit on a 47px-wide cell, so the arrows are shown
- * only when the cell is wide enough to hold them clear of the gear. Nothing is
- * lost on a small cell: the gear opens a sheet that already offers Move.
+ * only when the cell is wide enough to hold them clear of the gear. On a
+ * smaller cell the gear's sheet has its own left/right (up/down on the rail)
+ * buttons. It did not in 2.1: this comment claimed its Move button covered it,
+ * but Move only changes folder, so a phone could not reorder at all until a
+ * user wrote in.
  */
 [data-part="cell"] { container-type: inline-size; }
 

@@ -303,6 +303,44 @@ export const BoardPage: React.FC = () => {
     return folder && THEME_STYLES[folder.colorTheme] ? THEME_STYLES[folder.colorTheme] : DEFAULT_CARD_STYLE;
   };
 
+
+  /**
+   * Reordering from the edit sheet. On a phone the inline arrows are hidden
+   * (see index.css), so this is the only way to change a card's place there.
+   * A tap that lands while the last move is still saving is dropped: both read
+   * the same positions, and the second would undo or scramble the first.
+   */
+  const reorderBusy = React.useRef(false);
+  const runReorder = (move: () => Promise<void>) => {
+      if (reorderBusy.current) return;
+      reorderBusy.current = true;
+      move().finally(() => { reorderBusy.current = false; });
+  };
+  const editReorder = (() => {
+      const target = editOptionsItem?.item;
+      if (!target) return undefined;
+      if (editOptionsItem.type === 'card' && (target as AACItem).isCore) {
+          const idx = coreItems.findIndex(c => c.id === target.id);
+          if (idx === -1) return undefined;
+          return {
+              axis: 'column' as const,
+              canBack: idx > 0,
+              canForward: idx < coreItems.length - 1,
+              onBack: () => runReorder(() => reorderCore(target.id, -1)),
+              onForward: () => runReorder(() => reorderCore(target.id, 1)),
+          };
+      }
+      const idx = gridCells.findIndex(c => c && c.id === target.id);
+      if (idx === -1) return undefined;
+      return {
+          axis: 'row' as const,
+          canBack: gridCells.slice(0, idx).some(Boolean),
+          canForward: gridCells.slice(idx + 1).some(Boolean),
+          onBack: () => runReorder(() => reorderGrid(target.id, -1)),
+          onForward: () => runReorder(() => reorderGrid(target.id, 1)),
+      };
+  })();
+
   return (
     <>
       <SentenceStrip 
@@ -701,7 +739,7 @@ export const BoardPage: React.FC = () => {
         language={settings.language} 
         onUpdateLanguage={(l) => setSettings(prev => ({...prev, language: l}))} 
       />
-      <EditOptionsModal isOpen={!!editOptionsItem} onClose={() => setEditOptionsItem(null)} item={editOptionsItem?.item || null} type={editOptionsItem?.type || 'card'} onEdit={() => { if(editOptionsItem?.type==='card') { setEditingItem(editOptionsItem.item as AACItem); setIsCreateModalOpen(true); } else { setEditingFolder(editOptionsItem?.item as Category); setIsFolderModalOpen(true); } }} onMove={() => setMoveModalItem(editOptionsItem)} onDelete={() => { if(editOptionsItem?.type==='card') setItemToDelete(editOptionsItem.item.id); else setFolderToDelete(editOptionsItem?.item.id ?? null); }} t={t} />
+      <EditOptionsModal isOpen={!!editOptionsItem} onClose={() => setEditOptionsItem(null)} item={editOptionsItem?.item || null} type={editOptionsItem?.type || 'card'} onEdit={() => { if(editOptionsItem?.type==='card') { setEditingItem(editOptionsItem.item as AACItem); setIsCreateModalOpen(true); } else { setEditingFolder(editOptionsItem?.item as Category); setIsFolderModalOpen(true); } }} onMove={() => setMoveModalItem(editOptionsItem)} reorder={editReorder} onDelete={() => { if(editOptionsItem?.type==='card') setItemToDelete(editOptionsItem.item.id); else setFolderToDelete(editOptionsItem?.item.id ?? null); }} t={t} />
       <MoveItemModal isOpen={!!moveModalItem} onClose={() => setMoveModalItem(null)} itemToMove={moveModalItem} categories={categories.filter(c => c.boardId === currentBoardId)} onMove={(target) => { if(moveModalItem) moveItemToFolder(moveModalItem.item, moveModalItem.type, target); setMoveModalItem(null); }} t={t} />
       <SearchOverlay
         isOpen={isSearchActive}

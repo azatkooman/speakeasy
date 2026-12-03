@@ -207,6 +207,8 @@ export type TranslationKey =
   | 'move.title'
   | 'move.up'
   | 'move.down'
+  | 'move.left'
+  | 'move.right'
   | 'move.moving'
   | 'move.destination'
   | 'move.home'
@@ -482,6 +484,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'move.title': 'Move Item',
     'move.up': 'Move up',
     'move.down': 'Move down',
+    'move.left': 'Move left',
+    'move.right': 'Move right',
     'move.moving': 'Moving:',
     'move.destination': 'Select Destination',
     'move.home': 'Home (Root)',
@@ -756,6 +760,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'move.title': 'Переместить',
     'move.up': 'Переместить вверх',
     'move.down': 'Переместить вниз',
+    'move.left': 'Сдвинуть влево',
+    'move.right': 'Сдвинуть вправо',
     'move.moving': 'Перемещение:',
     'move.destination': 'Выберите место',
     'move.home': 'Главная',
@@ -1030,6 +1036,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'move.title': 'Déplacer l\'Élément',
     'move.up': 'Déplacer vers le haut',
     'move.down': 'Déplacer vers le bas',
+    'move.left': 'Déplacer vers la gauche',
+    'move.right': 'Déplacer vers la droite',
     'move.moving': 'Déplacement :',
     'move.destination': 'Sélectionner la Destination',
     'move.home': 'Accueil (Racine)',
@@ -1304,6 +1312,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'move.title': 'Mover',
     'move.up': 'Mover arriba',
     'move.down': 'Mover abajo',
+    'move.left': 'Mover a la izquierda',
+    'move.right': 'Mover a la derecha',
     'move.moving': 'Moviendo:',
     'move.destination': 'Seleccionar Destino',
     'move.home': 'Inicio',
@@ -1411,7 +1421,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'app.hint_move_rest': 'um Elemente zu verschieben, oder halten Sie gedrückt, um sie neu anzuordnen.',
     'app.home_folder': 'Start',
     'mode.parent': 'Elternmodus',
-    'mode.child': 'Kindmodus',
+    'mode.child': 'Kindermodus',
     'mode.holding': 'Gedrückt halten...',
     'mode.tap_lock': 'Zum Sperren tippen',
     'mode.hold_edit': 'Zum Bearbeiten halten',
@@ -1578,6 +1588,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'move.title': 'Element verschieben',
     'move.up': 'Nach oben',
     'move.down': 'Nach unten',
+    'move.left': 'Nach links',
+    'move.right': 'Nach rechts',
     'move.moving': 'Wird verschoben:',
     'move.destination': 'Ziel wählen',
     'move.home': 'Start (oberste Ebene)',
