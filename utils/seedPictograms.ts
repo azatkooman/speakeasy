@@ -62,6 +62,10 @@ const CORRECTED_SEED_SYMBOL: Record<string, string> = {
   // the verb. Every label on this card (park / парк / parc / parque) means the
   // place. 2859 is "playground, playpark": grass, trees, swings and a slide.
   '/pictograms/5379.png': '/pictograms/2859.png',
+  // ARASAAC 10752 is filed under "kitchen" but draws a hob. The card means the
+  // room (kitchen / кухня / cuisine / cocina / Küche), and a German-speaking
+  // user noticed. 33070 is the room: cupboards, sink, oven and fridge.
+  '/pictograms/10752.png': '/pictograms/33070.png',
 };
 
 /** True for an app-bundled asset path, which must not be rewritten as a native file URL. */

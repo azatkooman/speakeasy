@@ -150,7 +150,7 @@ export const FOLDER_VOCAB: Record<string, VocabEntry[]> = {
     e('park', 2859, 'park',     'парк',     'parc',        'parque', 'Park'),
     e('shop', 35695, 'shop',     'магазин',  'magasin',     'tienda', 'Laden'),
     e('bedroom', 5988, 'bedroom',  'спальня',  'chambre',     'dormitorio', 'Schlafzimmer'),
-    e('kitchen', 10752, 'kitchen',  'кухня',    'cuisine',     'cocina', 'Küche'),
+    e('kitchen', 33070, 'kitchen',  'кухня',    'cuisine',     'cocina', 'Küche'),
     e('garden', 2974, 'garden',   'сад',      'jardin',      'jardín', 'Garten'),
   ],
   FOOD: [
@@ -191,4 +191,30 @@ export const vocabLabel = (key: string, lang: AppLanguage): string | undefined =
   if (!id) return undefined;
   const entry = ALL_VOCAB.find(v => v.id === id);
   return entry?.labels[lang] ?? entry?.labels.en;
+};
+
+/**
+ * How the voice should read a starter word, where the written word misleads it.
+ *
+ * The card keeps the correct spelling; only what is handed to the voice
+ * changes. This is the same trick a parent uses in a card's pronunciation
+ * field, built in so a new board sounds right without anyone finding it.
+ *
+ * Keyed by the board's language, because the label is in that language. Each
+ * entry was checked by ear by a native speaker on a real phone; do not add one
+ * on a guess, since a respelling that fixes one voice can break another.
+ */
+const SPOKEN_FORM: Partial<Record<AppLanguage, Record<string, string>>> = {
+  de: {
+    // Android's German voice says "Papa" with a long first a. A native speaker
+    // found that the double p gives the short a everyday speech uses.
+    dad: 'Pappa',
+  },
+};
+
+/** The text to hand the voice for a starter word, or undefined to read the label. */
+export const vocabSpokenForm = (key: string, lang: AppLanguage): string | undefined => {
+  const id = key.startsWith('vocab.') ? key.slice('vocab.'.length) : undefined;
+  if (!id) return undefined;
+  return SPOKEN_FORM[lang]?.[id];
 };

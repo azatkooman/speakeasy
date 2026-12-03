@@ -48,6 +48,11 @@ describe('corrected seed symbols', () => {
     expect(resolveSeedPictogram('/pictograms/5379.png')).toBe('/pictograms/2859.png');
   });
 
+  it('serves the kitchen card the room, not a hob', () => {
+    // "Küche" is the room. A German-speaking user saw the stovetop and said so.
+    expect(resolveSeedPictogram('/pictograms/10752.png')).toBe('/pictograms/33070.png');
+  });
+
   it('corrects a legacy remote URL and a wrong symbol in one pass', () => {
     // Both maps have to apply, in that order, or an old install that stored the
     // remote URL keeps the wrong picture.

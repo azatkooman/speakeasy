@@ -112,6 +112,9 @@ const PICTOGRAM_OVERRIDES = {
   park:       2859,   // "playground, playpark". Kept as an override as well as
                       // being what the four-language search now picks, so the
                       // regression is pinned even if ARASAAC re-ranks.
+  kitchen:   33070,   // the whole room. 10752, the search's pick, is a hob, and
+                      // a German-speaking user pointed out that "Küche" is the
+                      // room, not the thing you cook on.
 };
 
 /**

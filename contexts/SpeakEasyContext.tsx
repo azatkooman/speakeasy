@@ -16,7 +16,7 @@ import {
 import { voiceService } from '../services/voice.ts';
 import { audioPlayer } from '../services/audioPlayer.ts';
 import { pushHistory, clearHistory, isLegacyWord, HistoryEntry } from '../utils/history.ts';
-import { CORE_RAIL, FOLDER_VOCAB, VocabEntry } from '../utils/starterVocabulary.ts';
+import { CORE_RAIL, FOLDER_VOCAB, VocabEntry, vocabSpokenForm } from '../utils/starterVocabulary.ts';
 
 /** Debounce for persisting settings. Range controls fire on every pixel of a drag. */
 export const SETTINGS_FLUSH_DELAY_MS = 200;
@@ -1112,13 +1112,24 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
      await reloadCurrentData();
   };
 
+  /**
+   * What the voice says for a card: the parent's own pronunciation first, then
+   * a built-in spoken form for a starter word, then the label.
+   */
+  const spokenTextOf = (i: AACItem): string =>
+      (i.textToSpeak
+        || (i.labelKey
+              ? (vocabSpokenForm(i.labelKey, settings.language) ?? t(i.labelKey as TranslationKey))
+              : i.label)
+        || '').trim();
+
   const playItemSound = async (item: AACItem) => {
     if (!item) return;
     try {
       if (item.audioUrl) {
         await audioPlayer.play(item.audioUrl);
       } else {
-        const txt = (item.textToSpeak || (item.labelKey ? t(item.labelKey as TranslationKey) : item.label) || '').trim();
+        const txt = spokenTextOf(item);
         if (txt) await voiceService.speak({ text: txt, language: settings.language, voiceLang: settings.speechVoiceLang, rate: settings.voiceRate, pitch: settings.voicePitch });
       }
     } catch (e) {
@@ -1166,7 +1177,7 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           return;
       }
       setPreviewItemId(item.id);
-      const txt = (item.textToSpeak || (item.labelKey ? t(item.labelKey as TranslationKey) : item.label) || '').trim();
+      const txt = spokenTextOf(item);
       if (txt) voiceService.speak({ text: txt, language: settings.language, voiceLang: settings.speechVoiceLang, rate: settings.voiceRate, pitch: settings.voicePitch }).catch(() => {});
       if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
       previewTimerRef.current = window.setTimeout(() => setPreviewItemId(null), 4000);
@@ -1240,7 +1251,7 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               // Typed words carry a synthetic id that is not in the library;
               // keeping it would only produce a lookup that always fails.
               itemId: i.id.startsWith('typed:') ? undefined : i.id,
-              text: (i.textToSpeak || (i.labelKey ? t(i.labelKey as TranslationKey) : i.label) || '').trim(),
+              text: spokenTextOf(i),
               label: (i.labelKey ? t(i.labelKey as TranslationKey) : i.label) || '',
               imageUrl: i.imageUrl || undefined,
           })),

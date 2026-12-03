@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
-import { CORE_RAIL, FOLDER_VOCAB, ALL_VOCAB, vocabLabel } from '../utils/starterVocabulary';
+import { CORE_RAIL, FOLDER_VOCAB, ALL_VOCAB, vocabLabel, vocabSpokenForm } from '../utils/starterVocabulary';
+import { getTranslation } from '../services/translations';
 import { LANGUAGES } from '../utils/languages';
 
 /**
@@ -106,3 +107,27 @@ describe('both ways of getting a board are seeded the same', () => {
     expect(newBoard.slice(0, newBoard.indexOf('return newId'))).toContain('buildStarterCards');
   });
 });
+
+describe('what the voice is handed', () => {
+  it('reads Papa with the short a a German speaker expects', () => {
+    // A native speaker found the voice said "Paapa" and that "Pappa" fixes it.
+    expect(vocabSpokenForm('vocab.dad', 'de')).toBe('Pappa');
+  });
+
+  it('never changes what the card shows', () => {
+    expect(vocabLabel('vocab.dad', 'de')).toBe('Papa');
+  });
+
+  it('leaves every other language, and every other word, to the label', () => {
+    expect(vocabSpokenForm('vocab.dad', 'en')).toBeUndefined();
+    expect(vocabSpokenForm('vocab.mum', 'de')).toBeUndefined();
+    expect(vocabSpokenForm('folder.default.people', 'de')).toBeUndefined();
+  });
+});
+
+describe('German interface', () => {
+  it('says Kindermodus, with the joining -er', () => {
+    expect(getTranslation('de', 'mode.child')).toBe('Kindermodus');
+  });
+});
+
