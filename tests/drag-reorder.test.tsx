@@ -23,10 +23,12 @@ const cellAt = (x: number): Element | null => {
 
 let latest: { drag: DragState | null; isDragActive: () => boolean } | null = null;
 
-const Board = ({ enabled, onDrop, onCellClick }: {
+const Board = ({ enabled, onDrop, onCellClick, ids = ['a', 'b', 'c'] }: {
   enabled: boolean;
-  onDrop: (zone: DropZone, from: number, to: number) => void;
+  onDrop: (zone: DropZone, from: number, to: number, itemId: string | undefined) => void;
   onCellClick?: () => void;
+  /** The item shown in each grid slot. */
+  ids?: string[];
 }) => {
   const grid = useRef<HTMLElement | null>(null);
   const rail = useRef<HTMLElement | null>(null);
@@ -37,7 +39,7 @@ const Board = ({ enabled, onDrop, onCellClick }: {
   return (
     <div>
       {[0, 1, 2].map(slot => (
-        <div key={slot} data-testid={`grid-${slot}`} {...cellProps('grid', slot, true)}>
+        <div key={slot} data-testid={`grid-${slot}`} {...cellProps('grid', slot, true, ids[slot])}>
           <button type="button" data-testid={`btn-${slot}`} onClick={onCellClick}>card {slot}</button>
           {slot === 0 && <button type="button" data-cell-edit data-testid="gear">gear</button>}
         </div>
@@ -96,9 +98,22 @@ describe('useDragReorder', () => {
     expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 0, overSlot: 2 });
     up(250);
     expect(onDrop).toHaveBeenCalledTimes(1);
-    expect(onDrop).toHaveBeenCalledWith('grid', 0, 2);
+    expect(onDrop).toHaveBeenCalledWith('grid', 0, 2, 'a');
     expect(latest!.drag).toBeNull();
     expect(document.querySelectorAll('[data-drag-ghost]')).toHaveLength(0);
+  });
+
+  it('reports the item picked up even if the board reloads mid-drag', () => {
+    // A save finishing during the hold swaps what slot 0 holds. The drop must
+    // still name the card the finger is carrying.
+    const onDrop = vi.fn();
+    const { getByTestId, rerender } = render(<Board enabled onDrop={onDrop} />);
+    down(getByTestId('btn-0'), 50);
+    wait(400);
+    rerender(<Board enabled onDrop={onDrop} ids={['b', 'a', 'c']} />);
+    move(250);
+    up(250);
+    expect(onDrop).toHaveBeenCalledWith('grid', 0, 2, 'a');
   });
 
   it('dropping on its own cell does nothing and swallows the click', () => {

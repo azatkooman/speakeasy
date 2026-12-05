@@ -350,14 +350,13 @@ export const BoardPage: React.FC = () => {
    */
   const { cellProps, drag, isDragActive } = useDragReorder({
       enabled: isEditMode && !isSearchActive,
-      onDrop: (zone, from, to) => {
-          if (zone === 'grid') {
-              const cell = gridCells[from];
-              if (cell) runReorder(() => moveGridItemToSlot(cell.id, to));
-          } else {
-              const card = coreItems[from];
-              if (card) runReorder(() => moveCoreItemToIndex(card.id, to));
-          }
+      // By the id taken at pick-up, not gridCells[from]: a save that lands
+      // during the hold reloads the board, and that slot may hold another card.
+      onDrop: (zone, _from, to, itemId) => {
+          if (!itemId) return;
+          runReorder(() => zone === 'grid'
+              ? moveGridItemToSlot(itemId, to)
+              : moveCoreItemToIndex(itemId, to));
       },
       scrollContainers: { grid: mainRef, rail: railRef },
   });
@@ -455,7 +454,7 @@ export const BoardPage: React.FC = () => {
                 // rail is invisible while rows are being scanned: each rail
                 // item is its own row, so a switch user would be stepping
                 // through four rows with nothing on screen to show it.
-                <div key={card.id} data-part="cell" data-theme-color={getCardThemeKey(card)} {...cellProps('rail', railIdx, true)} className={`relative shrink-0 ${scanner.focusedRow === railIdx ? 'ring-4 ring-sky-500/60 rounded-2xl' : ''} ${dragClass('rail', railIdx, 'rounded-2xl')}`}>
+                <div key={card.id} data-part="cell" data-theme-color={getCardThemeKey(card)} {...cellProps('rail', railIdx, true, card.id)} className={`relative shrink-0 ${scanner.focusedRow === railIdx ? 'ring-4 ring-sky-500/60 rounded-2xl' : ''} ${dragClass('rail', railIdx, 'rounded-2xl')}`}>
                 <GridCellButton
                   onActivate={() => { if (!isDragActive()) selectItem(card); }}
                   selectionMode={settings.selectionMode || 'release'}
@@ -595,7 +594,7 @@ export const BoardPage: React.FC = () => {
                         // FolderCard's own root instead, one level down, so a folder
                         // cell and a card cell were sized by two different rules and
                         // came out 14px apart in the same row.
-                        <div key={folder.id} data-part="cell" data-theme-color={folder.colorTheme || 'slate'} {...cellProps('grid', index, true)} className={`relative aspect-[4/5] ${inFocusedRow ? 'ring-4 ring-sky-500/60 rounded-3xl' : ''} ${foundItemId === folder.id ? 'ring-4 ring-amber-400 ring-offset-2 rounded-3xl z-20' : ''} ${dragClass('grid', index, 'rounded-3xl')}`}>
+                        <div key={folder.id} data-part="cell" data-theme-color={folder.colorTheme || 'slate'} {...cellProps('grid', index, true, folder.id)} className={`relative aspect-[4/5] ${inFocusedRow ? 'ring-4 ring-sky-500/60 rounded-3xl' : ''} ${foundItemId === folder.id ? 'ring-4 ring-amber-400 ring-offset-2 rounded-3xl z-20' : ''} ${dragClass('grid', index, 'rounded-3xl')}`}>
                             <FolderCard 
                                 folder={folder} 
                                 isScanFocused={scanner.focusedId === `folder:${folder.id}`}
@@ -621,7 +620,7 @@ export const BoardPage: React.FC = () => {
                         // is reachable by keyboard, screen reader and switch access; the
                         // edit controls are siblings rather than nested buttons, which
                         // would be invalid and would break that traversal.
-                        <div key={card.id} data-part="cell" data-theme-color={getCardThemeKey(card)} {...cellProps('grid', index, true)} className={`relative aspect-[4/5] ${inFocusedRow ? 'ring-4 ring-sky-500/60 rounded-3xl' : ''} ${foundItemId === card.id ? 'ring-4 ring-amber-400 ring-offset-2 rounded-3xl z-20' : ''} ${dragClass('grid', index, 'rounded-3xl')}`}>
+                        <div key={card.id} data-part="cell" data-theme-color={getCardThemeKey(card)} {...cellProps('grid', index, true, card.id)} className={`relative aspect-[4/5] ${inFocusedRow ? 'ring-4 ring-sky-500/60 rounded-3xl' : ''} ${foundItemId === card.id ? 'ring-4 ring-amber-400 ring-offset-2 rounded-3xl z-20' : ''} ${dragClass('grid', index, 'rounded-3xl')}`}>
                             <GridCellButton
                                 onActivate={() => {
                                     // The lift after a drag is not a tap on the card.

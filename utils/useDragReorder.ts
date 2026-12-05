@@ -18,7 +18,12 @@ type ScrollContainers = {
 
 interface Options {
   enabled: boolean;
-  onDrop: (zone: DropZone, fromSlot: number, toSlot: number) => void;
+  /**
+   * itemId is whatever the picked-up cell passed to cellProps, read at
+   * pointer-down. Move by it, not by fromSlot: a save that finishes during the
+   * hold reloads the board, and fromSlot may then hold a different item.
+   */
+  onDrop: (zone: DropZone, fromSlot: number, toSlot: number, itemId: string | undefined) => void;
   scrollContainers: ScrollContainers;
 }
 
@@ -38,6 +43,7 @@ interface Session {
   pointerId: number;
   zone: DropZone;
   fromSlot: number;
+  itemId: string | undefined;
   overSlot: number | null;
   cell: HTMLElement;
   startX: number;
@@ -200,7 +206,7 @@ const createController = (
       active = false;
     }, 0);
 
-    if (over !== null && over !== s.fromSlot) getOnDrop()(s.zone, s.fromSlot, over);
+    if (over !== null && over !== s.fromSlot) getOnDrop()(s.zone, s.fromSlot, over, s.itemId);
   }
 
   /**
@@ -217,7 +223,7 @@ const createController = (
     if (session && e.pointerId === session.pointerId) cancel();
   }
 
-  const pointerDown = (zone: DropZone, slot: number, e: React.PointerEvent) => {
+  const pointerDown = (zone: DropZone, slot: number, itemId: string | undefined, e: React.PointerEvent) => {
     if (!e.isPrimary || e.button !== 0) return;
     if ((e.target as Element).closest?.(IGNORE_SELECTOR)) return;
     if (session) return;
@@ -225,6 +231,7 @@ const createController = (
       pointerId: e.pointerId,
       zone,
       fromSlot: slot,
+      itemId,
       overSlot: null,
       cell: e.currentTarget as HTMLElement,
       startX: e.clientX,
@@ -287,12 +294,12 @@ export const useDragReorder = ({ enabled, onDrop, scrollContainers }: Options) =
   }, [enabled, controller]);
   useEffect(() => () => controller.cancel(), [controller]);
 
-  const cellProps = useCallback((zone: DropZone, slot: number, draggable: boolean) => ({
+  const cellProps = useCallback((zone: DropZone, slot: number, draggable: boolean, itemId?: string) => ({
     'data-drop-zone': zone,
     'data-drop-slot': slot,
     ...(enabled && draggable
       ? {
-          onPointerDown: (e: React.PointerEvent) => controller.pointerDown(zone, slot, e),
+          onPointerDown: (e: React.PointerEvent) => controller.pointerDown(zone, slot, itemId, e),
           onContextMenu: preventContextMenu,
         }
       : {}),

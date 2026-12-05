@@ -44,15 +44,35 @@ vi.mock('../contexts/SpeakEasyContext.tsx', () => ({ useSpeakEasy: () => ctx }))
 
 const cell = (zone: string, slot: number) =>
   document.querySelector<HTMLElement>(`[data-drop-zone="${zone}"][data-drop-slot="${slot}"]`)!;
-const ptr = (x: number) => ({ clientX: x, clientY: 10, pointerId: 1, isPrimary: true, button: 0 });
+// (0, 0) is inside every element here: happy-dom has no layout, so each
+// rect is empty at the origin. That lets a lift count as "on the card".
+const ptr = { clientX: 0, clientY: 0, pointerId: 1, isPrimary: true, button: 0 };
+const hold = () => act(() => { vi.advanceTimersByTime(400); });
 
 /** Hold slot 0's card, drag it to the given cell, let go. */
 const dragTo = (target: HTMLElement) => {
   document.elementFromPoint = () => target;
-  fireEvent.pointerDown(cell('grid', 0), ptr(0));
-  act(() => { vi.advanceTimersByTime(400); });
-  fireEvent.pointerMove(window, ptr(0));
-  fireEvent.pointerUp(window, ptr(0));
+  fireEvent.pointerDown(cell('grid', 0), ptr);
+  hold();
+  fireEvent.pointerMove(window, ptr);
+  fireEvent.pointerUp(window, ptr);
+  act(() => { vi.runAllTimers(); });
+};
+
+/**
+ * Press the cell's own button, hold until it lifts, and let go on the same
+ * cell, then deliver the click the browser sends after the lift. This is the
+ * path a real finger takes, through the button's own handlers.
+ */
+const liftAndRelease = (slot: number) => {
+  const target = cell('grid', slot);
+  const button = target.querySelector('button')!;
+  document.elementFromPoint = () => target;
+  fireEvent.pointerDown(button, ptr);
+  hold();
+  fireEvent.pointerMove(button, ptr);
+  fireEvent.pointerUp(button, ptr);
+  fireEvent.click(button);
   act(() => { vi.runAllTimers(); });
 };
 
@@ -74,6 +94,48 @@ describe('BoardPage drag to reorder', () => {
     render(<BoardPage />);
     dragTo(cell('grid', 1));
     expect(ctx.moveGridItemToSlot).toHaveBeenCalledWith('a', 1);
+  });
+
+  it('moves the card picked up, not whatever its slot holds after a reload', () => {
+    ctx = makeCtx(true);
+    const { rerender } = render(<BoardPage />);
+    document.elementFromPoint = () => cell('grid', 1);
+    fireEvent.pointerDown(cell('grid', 0), ptr);
+    hold();
+    // An earlier save lands mid-drag: slot 0 now shows the folder.
+    ctx.gridCells = [folder, null, card('a')];
+    rerender(<BoardPage />);
+    fireEvent.pointerMove(window, ptr);
+    fireEvent.pointerUp(window, ptr);
+    act(() => { vi.runAllTimers(); });
+    expect(ctx.moveGridItemToSlot).toHaveBeenCalledWith('a', 1);
+  });
+
+  it('a tap still selects a card and opens a folder', () => {
+    // Guards the two tests below: they would pass trivially if the helper's
+    // presses could not activate anything at all.
+    ctx = makeCtx(true);
+    render(<BoardPage />);
+    const cardButton = cell('grid', 0).querySelector('button')!;
+    fireEvent.pointerDown(cardButton, ptr);
+    fireEvent.pointerUp(cardButton, ptr);
+    expect(ctx.selectItem).toHaveBeenCalledTimes(1);
+    fireEvent.click(cell('grid', 2).querySelector('button')!);
+    expect(ctx.navigateToFolder).toHaveBeenCalledWith('f1');
+  });
+
+  it('releasing a dragged card does not say it', () => {
+    ctx = makeCtx(true);
+    render(<BoardPage />);
+    liftAndRelease(0);
+    expect(ctx.selectItem).not.toHaveBeenCalled();
+  });
+
+  it('releasing a dragged folder does not open it', () => {
+    ctx = makeCtx(true);
+    render(<BoardPage />);
+    liftAndRelease(2);
+    expect(ctx.navigateToFolder).not.toHaveBeenCalled();
   });
 
   it('does nothing on a long press in child mode', () => {
