@@ -8,7 +8,7 @@ The child taps cards with pictures to build a sentence, and the device says it a
 Published on Google Play as `com.azatkooman.speakeasy`, and deployed on the web at
 [speakeasy-phi-nine.vercel.app](https://speakeasy-phi-nine.vercel.app).
 
-Current build: **versionCode 13 / 2.1.2**. minSdk 24, targetSdk 36.
+Current build: **versionCode 14 / 2.2.0**. minSdk 24, targetSdk 36.
 
 ---
 
