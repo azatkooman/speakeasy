@@ -122,7 +122,6 @@ const createController = (
     window.removeEventListener('pointerup', onUp);
     window.removeEventListener('pointercancel', onCancel);
     window.removeEventListener('dragstart', preventDefault, true);
-    document.removeEventListener('touchmove', preventDefault);
     if (s.active) setDrag(null);
   };
 
@@ -166,9 +165,6 @@ const createController = (
     placeGhost(s);
     document.body.appendChild(s.ghost);
 
-    // Stop the page scrolling under the finger while it carries a card.
-    document.addEventListener('touchmove', preventDefault, { passive: false });
-
     s.overSlot = s.fromSlot;
     setDrag({ zone: s.zone, fromSlot: s.fromSlot, overSlot: s.fromSlot });
     s.frame = requestAnimationFrame(autoScroll);
@@ -193,17 +189,29 @@ const createController = (
     if (!s.active) { cancel(); return; }
     const over = hitTest(s.zone, e.clientX, e.clientY);
     end();
-    if (over !== null && over !== s.fromSlot) getOnDrop()(s.zone, s.fromSlot, over);
 
     // The lift still produces a click on the card. Eat that one click, then
-    // let clicks through again.
+    // let clicks through again. Set up before onDrop so a throwing onDrop
+    // cannot leave isDragActive() stuck at true.
     const swallow = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
     window.addEventListener('click', swallow, true);
     setTimeout(() => {
       window.removeEventListener('click', swallow, true);
       active = false;
     }, 0);
+
+    if (over !== null && over !== s.fromSlot) getOnDrop()(s.zone, s.fromSlot, over);
   }
+
+  /**
+   * Stops the page scrolling under a finger that carries a card. Chrome
+   * decides at touchstart whether a touch's moves can be cancelled, so this
+   * must already be registered (non-passive) before the press starts. It is
+   * attached for as long as the hook is enabled and only blocks during a drag.
+   */
+  const blockScroll = (e: TouchEvent) => {
+    if (session?.active) e.preventDefault();
+  };
 
   function onCancel(e: PointerEvent) {
     if (session && e.pointerId === session.pointerId) cancel();
@@ -236,7 +244,7 @@ const createController = (
     window.addEventListener('dragstart', preventDefault, true);
   };
 
-  return { pointerDown, cancel, isActive: () => active };
+  return { pointerDown, cancel, blockScroll, isActive: () => active };
 };
 
 const preventContextMenu = (e: React.MouseEvent) => e.preventDefault();
@@ -270,7 +278,12 @@ export const useDragReorder = ({ enabled, onDrop, scrollContainers }: Options) =
 
   // Leaving parent mode drops whatever is in hand; so does unmounting.
   useEffect(() => {
-    if (!enabled) controller.cancel();
+    if (!enabled) {
+      controller.cancel();
+      return;
+    }
+    document.addEventListener('touchmove', controller.blockScroll, { passive: false });
+    return () => document.removeEventListener('touchmove', controller.blockScroll);
   }, [enabled, controller]);
   useEffect(() => () => controller.cancel(), [controller]);
 

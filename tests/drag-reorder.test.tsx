@@ -132,6 +132,39 @@ describe('useDragReorder', () => {
     expect(latest!.drag).toBeNull();
   });
 
+  it('lets the page scroll until pick-up, then stops it', () => {
+    const touchMove = () => {
+      const ev = new Event('touchmove', { bubbles: true, cancelable: true });
+      document.body.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    // Chrome fixes at touchstart whether a touch's moves can be cancelled, so
+    // a non-passive listener must exist before any press, not from pick-up.
+    const add = vi.spyOn(document, 'addEventListener');
+    const { getByTestId } = render(<Board enabled onDrop={() => {}} />);
+    expect(add.mock.calls.some(([type, , opts]) =>
+      type === 'touchmove' && typeof opts === 'object' && opts.passive === false)).toBe(true);
+    add.mockRestore();
+    down(getByTestId('btn-0'), 50);
+    expect(touchMove()).toBe(false);
+    wait(400);
+    expect(touchMove()).toBe(true);
+    up(50);
+    expect(touchMove()).toBe(false);
+  });
+
+  it('a throwing onDrop does not leave the drag stuck active', () => {
+    const onDrop = vi.fn(() => { throw new Error('save failed'); });
+    const { getByTestId } = render(<Board enabled onDrop={onDrop} />);
+    down(getByTestId('btn-0'), 50);
+    wait(400);
+    move(250);
+    expect(() => up(250)).toThrow('save failed');
+    expect(onDrop).toHaveBeenCalledTimes(1);
+    wait(0);
+    expect(latest!.isDragActive()).toBe(false);
+  });
+
   it('drops only within the same zone', () => {
     const onDrop = vi.fn();
     const { getByTestId } = render(<Board enabled onDrop={onDrop} />);
