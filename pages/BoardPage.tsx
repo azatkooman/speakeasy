@@ -11,6 +11,7 @@ import { readHistory } from '../utils/history.ts';
 import { useSelectable, DEFAULT_DWELL_MS } from '../utils/useSelectable.ts';
 import { useScanner, ScanStop } from '../utils/useScanner.ts';
 import { useRenderedCols } from '../utils/useRenderedCols.ts';
+import { useDragReorder, DropZone } from '../utils/useDragReorder.ts';
 import GridCellButton from '../components/GridCellButton.tsx';
 import ConfirmationModal from '../components/ConfirmationModal.tsx';
 import CreateCardModal from '../components/CreateCardModal.tsx';
@@ -45,7 +46,7 @@ export const BoardPage: React.FC = () => {
   const { 
      gridItems, gridCells, grid, coreItems, selectItem, addTypedWord, vocabulary, previewItemId, sentence, categories, settings, isEditMode, currentFolderId, breadcrumbs, 
      addToSentence, removeFromSentence, removeLastFromSentence, clearSentence, playSentence,
-     t, navigateToFolder, navigateBackFolder, reorderGrid, reorderCore, isSearchActive, library,
+     t, navigateToFolder, navigateBackFolder, reorderGrid, reorderCore, moveGridItemToSlot, moveCoreItemToIndex, isSearchActive, library,
      
      saveCard, saveFolderObj, saveLinkBoard, deleteCard, deleteFolderObj, 
      moveItemToFolder, setSentenceFromHistory, switchProfile, createProfile, updateProfile, removeProfile,
@@ -88,6 +89,7 @@ export const BoardPage: React.FC = () => {
       return () => window.clearTimeout(timer);
   }, [foundItemId]);
   const mainRef = useRef<HTMLElement>(null);
+  const railRef = useRef<HTMLElement>(null);
   const prevGridLength = useRef(0);
 
   useEffect(() => {
@@ -341,6 +343,32 @@ export const BoardPage: React.FC = () => {
       };
   })();
 
+  /**
+   * Hold a card, drag it onto another cell to swap them, or onto an empty cell
+   * to move it there. Drops go through runReorder for the same reason the
+   * arrows in the edit sheet do. Off during search, where slots mean nothing.
+   */
+  const { cellProps, drag, isDragActive } = useDragReorder({
+      enabled: isEditMode && !isSearchActive,
+      onDrop: (zone, from, to) => {
+          if (zone === 'grid') {
+              const cell = gridCells[from];
+              if (cell) runReorder(() => moveGridItemToSlot(cell.id, to));
+          } else {
+              const card = coreItems[from];
+              if (card) runReorder(() => moveCoreItemToIndex(card.id, to));
+          }
+      },
+      scrollContainers: { grid: mainRef, rail: railRef },
+  });
+  /** Dims the card in hand and rings the cell it would land on. */
+  const dragClass = (zone: DropZone, slot: number, rounded: string) => {
+      if (!drag || drag.zone !== zone) return '';
+      if (slot === drag.fromSlot) return 'opacity-40';
+      if (slot === drag.overSlot) return `ring-4 ring-primary ring-offset-2 ${rounded}`;
+      return '';
+  };
+
   return (
     <>
       <SentenceStrip 
@@ -399,7 +427,9 @@ export const BoardPage: React.FC = () => {
           </div>
       )}
 
-      <div className="flex-1 flex min-h-0">
+      {/* data-editing lets index.css stop long-press text selection on cells
+          while they can be dragged. */}
+      <div className="flex-1 flex min-h-0" data-editing={isEditMode || undefined}>
 
       {/*
         Persistent core-word rail. Core items are board-scoped, so this does not
@@ -411,6 +441,7 @@ export const BoardPage: React.FC = () => {
       */}
       {coreItems.length > 0 && (
         <nav
+          ref={railRef}
           aria-label={t('modal.create.core')}
           className="shrink-0 w-16 sm:w-28 bg-white/70 border-r border-slate-200 overflow-y-auto no-scrollbar p-2 flex flex-col gap-2"
           style={{ paddingBottom: isEditMode ? 'calc(10rem + var(--sa-bottom))' : 'calc(1rem + var(--sa-bottom))' }}
@@ -424,9 +455,9 @@ export const BoardPage: React.FC = () => {
                 // rail is invisible while rows are being scanned: each rail
                 // item is its own row, so a switch user would be stepping
                 // through four rows with nothing on screen to show it.
-                <div key={card.id} data-part="cell" data-theme-color={getCardThemeKey(card)} className={`relative shrink-0 ${scanner.focusedRow === railIdx ? 'ring-4 ring-sky-500/60 rounded-2xl' : ''}`}>
+                <div key={card.id} data-part="cell" data-theme-color={getCardThemeKey(card)} {...cellProps('rail', railIdx, true)} className={`relative shrink-0 ${scanner.focusedRow === railIdx ? 'ring-4 ring-sky-500/60 rounded-2xl' : ''} ${dragClass('rail', railIdx, 'rounded-2xl')}`}>
                 <GridCellButton
-                  onActivate={() => selectItem(card)}
+                  onActivate={() => { if (!isDragActive()) selectItem(card); }}
                   selectionMode={settings.selectionMode || 'release'}
                   dwellMs={settings.dwellMs || DEFAULT_DWELL_MS}
                   isPreviewArmed={previewItemId === card.id}
@@ -544,7 +575,8 @@ export const BoardPage: React.FC = () => {
                         <div
                             key={`empty-${index}`}
                             aria-hidden="true"
-                            className={`aspect-[4/5] rounded-3xl ${isEditMode ? 'border-2 border-dashed border-slate-300/70' : ''} ${inFocusedRow ? 'ring-4 ring-sky-500/60' : ''}`}
+                            {...cellProps('grid', index, false)}
+                            className={`aspect-[4/5] rounded-3xl ${isEditMode ? 'border-2 border-dashed border-slate-300/70' : ''} ${inFocusedRow ? 'ring-4 ring-sky-500/60' : ''} ${dragClass('grid', index, 'rounded-3xl')}`}
                         />
                     );
                 }
@@ -563,11 +595,11 @@ export const BoardPage: React.FC = () => {
                         // FolderCard's own root instead, one level down, so a folder
                         // cell and a card cell were sized by two different rules and
                         // came out 14px apart in the same row.
-                        <div key={folder.id} data-part="cell" data-theme-color={folder.colorTheme || 'slate'} className={`relative aspect-[4/5] ${inFocusedRow ? 'ring-4 ring-sky-500/60 rounded-3xl' : ''} ${foundItemId === folder.id ? 'ring-4 ring-amber-400 ring-offset-2 rounded-3xl z-20' : ''}`}>
+                        <div key={folder.id} data-part="cell" data-theme-color={folder.colorTheme || 'slate'} {...cellProps('grid', index, true)} className={`relative aspect-[4/5] ${inFocusedRow ? 'ring-4 ring-sky-500/60 rounded-3xl' : ''} ${foundItemId === folder.id ? 'ring-4 ring-amber-400 ring-offset-2 rounded-3xl z-20' : ''} ${dragClass('grid', index, 'rounded-3xl')}`}>
                             <FolderCard 
                                 folder={folder} 
                                 isScanFocused={scanner.focusedId === `folder:${folder.id}`}
-                                onClick={() => navigateToFolder(folder.id)} 
+                                onClick={() => { if (!isDragActive()) navigateToFolder(folder.id); }}
                                 onReorderLeft={(e) => { e.stopPropagation(); reorderGrid(folder.id, -1); }}
                                 onReorderRight={(e) => { e.stopPropagation(); reorderGrid(folder.id, 1); }}
                                 canMoveLeft={!isFirst}
@@ -589,9 +621,11 @@ export const BoardPage: React.FC = () => {
                         // is reachable by keyboard, screen reader and switch access; the
                         // edit controls are siblings rather than nested buttons, which
                         // would be invalid and would break that traversal.
-                        <div key={card.id} data-part="cell" data-theme-color={getCardThemeKey(card)} className={`relative aspect-[4/5] ${inFocusedRow ? 'ring-4 ring-sky-500/60 rounded-3xl' : ''} ${foundItemId === card.id ? 'ring-4 ring-amber-400 ring-offset-2 rounded-3xl z-20' : ''}`}>
+                        <div key={card.id} data-part="cell" data-theme-color={getCardThemeKey(card)} {...cellProps('grid', index, true)} className={`relative aspect-[4/5] ${inFocusedRow ? 'ring-4 ring-sky-500/60 rounded-3xl' : ''} ${foundItemId === card.id ? 'ring-4 ring-amber-400 ring-offset-2 rounded-3xl z-20' : ''} ${dragClass('grid', index, 'rounded-3xl')}`}>
                             <GridCellButton
                                 onActivate={() => {
+                                    // The lift after a drag is not a tap on the card.
+                                    if (isDragActive()) return;
                                     selectItem(card);
                                 }}
                                 selectionMode={settings.selectionMode || 'release'}
