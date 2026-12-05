@@ -165,6 +165,41 @@ describe('BoardPage drag to reorder', () => {
     expect(ctx.navigateToFolder).not.toHaveBeenCalled();
   });
 
+  it('ignores a second arrow tap while the last move is still saving', () => {
+    // Both taps read the same positions, so the second would undo or scramble
+    // the first. A save that never finishes keeps the first one in flight.
+    ctx = makeCtx(true);
+    ctx.reorderGrid = vi.fn(() => new Promise(() => {}));
+    ctx.reorderCore = vi.fn(() => new Promise(() => {}));
+    render(<BoardPage />);
+    const tapTwice = (button: Element) => { fireEvent.click(button); fireEvent.click(button); };
+
+    const [, cardRight] = cell('grid', 0).querySelectorAll('[aria-label="move.title"]');
+    tapTwice(cardRight);
+    expect(ctx.reorderGrid).toHaveBeenCalledTimes(1);
+    expect(ctx.reorderGrid).toHaveBeenCalledWith('a', 1);
+
+    tapTwice(cell('grid', 2).querySelector('[aria-label="a11y.move_left"]')!);
+    tapTwice(cell('rail', 0).querySelector('[aria-label="move.down"]')!);
+    expect(ctx.reorderGrid).toHaveBeenCalledTimes(1);
+    expect(ctx.reorderCore).not.toHaveBeenCalled();
+  });
+
+  it('lets the next arrow move run once the last one has saved', async () => {
+    ctx = makeCtx(true);
+    let finish = () => {};
+    ctx.reorderGrid = vi.fn(() => new Promise<void>(r => { finish = r; }));
+    ctx.reorderCore = vi.fn(() => Promise.resolve());
+    render(<BoardPage />);
+    fireEvent.click(cell('grid', 2).querySelector('[aria-label="a11y.move_left"]')!);
+    expect(ctx.reorderGrid).toHaveBeenCalledWith('f1', -1);
+    fireEvent.click(cell('rail', 1).querySelector('[aria-label="move.up"]')!);
+    expect(ctx.reorderCore).not.toHaveBeenCalled();
+    await act(async () => { finish(); });
+    fireEvent.click(cell('rail', 1).querySelector('[aria-label="move.up"]')!);
+    expect(ctx.reorderCore).toHaveBeenCalledWith('no', -1);
+  });
+
   it('does nothing on a long press in child mode', () => {
     ctx = makeCtx(false);
     render(<BoardPage />);

@@ -309,10 +309,9 @@ export const BoardPage: React.FC = () => {
 
 
   /**
-   * Reordering from the edit sheet. On a phone the inline arrows are hidden
-   * (see index.css), so this is the only way to change a card's place there.
-   * A tap that lands while the last move is still saving is dropped: both read
-   * the same positions, and the second would undo or scramble the first.
+   * Every reorder (edit sheet, inline arrows, drag) goes through here. A tap
+   * that lands while the last move is still saving is dropped: both read the
+   * same positions, and the second would undo or scramble the first.
    */
   const reorderBusy = React.useRef(false);
   const runReorder = (move: () => Promise<void>) => {
@@ -320,6 +319,10 @@ export const BoardPage: React.FC = () => {
       reorderBusy.current = true;
       move().finally(() => { reorderBusy.current = false; });
   };
+  /**
+   * Reordering from the edit sheet. On a phone the inline arrows are hidden
+   * (see index.css), so this is the only way to change a card's place there.
+   */
   const editReorder = (() => {
       const target = editOptionsItem?.item;
       if (!target) return undefined;
@@ -513,7 +516,7 @@ export const BoardPage: React.FC = () => {
                       type="button"
                       aria-label={t('move.up')}
                       data-cell-reorder
-                      onClick={() => reorderCore(card.id, -1)}
+                      onClick={() => runReorder(() => reorderCore(card.id, -1))}
                       disabled={railIdx === 0}
                       className={`absolute top-1 left-1 z-30 w-6 h-6 flex items-center justify-center rounded-full shadow-sm border transition-all active:scale-95 backdrop-blur-sm ${railIdx === 0 ? 'bg-slate-100/60 border-slate-200/60 text-slate-300 cursor-not-allowed' : 'bg-white/95 border-slate-200 text-slate-700 hover:border-primary hover:text-primary'}`}
                     >
@@ -523,7 +526,7 @@ export const BoardPage: React.FC = () => {
                       type="button"
                       aria-label={t('move.down')}
                       data-cell-reorder
-                      onClick={() => reorderCore(card.id, 1)}
+                      onClick={() => runReorder(() => reorderCore(card.id, 1))}
                       disabled={railIdx === coreItems.length - 1}
                       className={`absolute bottom-6 left-1 z-30 w-6 h-6 flex items-center justify-center rounded-full shadow-sm border transition-all active:scale-95 backdrop-blur-sm ${railIdx === coreItems.length - 1 ? 'bg-slate-100/60 border-slate-200/60 text-slate-300 cursor-not-allowed' : 'bg-white/95 border-slate-200 text-slate-700 hover:border-primary hover:text-primary'}`}
                     >
@@ -602,8 +605,8 @@ export const BoardPage: React.FC = () => {
                                 folder={folder} 
                                 isScanFocused={scanner.focusedId === `folder:${folder.id}`}
                                 onClick={() => { if (!isDragActive()) navigateToFolder(folder.id); }}
-                                onReorderLeft={(e) => { e.stopPropagation(); reorderGrid(folder.id, -1); }}
-                                onReorderRight={(e) => { e.stopPropagation(); reorderGrid(folder.id, 1); }}
+                                onReorderLeft={(e) => { e.stopPropagation(); runReorder(() => reorderGrid(folder.id, -1)); }}
+                                onReorderRight={(e) => { e.stopPropagation(); runReorder(() => reorderGrid(folder.id, 1)); }}
                                 canMoveLeft={!isFirst}
                                 canMoveRight={!isLast}
                                 isEditMode={isEditMode}
@@ -688,8 +691,8 @@ export const BoardPage: React.FC = () => {
                                 <>
                                     <button type="button" aria-label={t('modal.create.title_edit')} data-cell-edit onClick={() => setEditOptionsItem({ item: card, type: 'card' })} className="absolute top-1 right-1 bg-white/90 backdrop-blur-sm rounded-full p-2 shadow-sm z-30 border border-slate-200 hover:bg-slate-100 active:scale-95 transition-all"><Settings2 size={16} className="text-slate-700" /></button>
                                     <div data-cell-reorder className="absolute bottom-[3.25rem] sm:bottom-[3.5rem] inset-x-2 flex justify-between z-30 pointer-events-none">
-                                        <button type="button" aria-label={t('move.title')} onClick={() => reorderGrid(card.id, -1)} disabled={isFirst} className={`pointer-events-auto w-8 h-8 flex items-center justify-center rounded-full shadow-lg border-2 transition-all active:scale-95 backdrop-blur-md ${isFirst ? 'bg-slate-100/50 border-slate-200 text-slate-300 opacity-50 cursor-not-allowed' : 'bg-white border-slate-200 text-slate-700 hover:border-primary hover:text-primary hover:bg-slate-50'}`}><ArrowLeft size={16} strokeWidth={2.5} /></button>
-                                        <button type="button" aria-label={t('move.title')} onClick={() => reorderGrid(card.id, 1)} disabled={isLast} className={`pointer-events-auto w-8 h-8 flex items-center justify-center rounded-full shadow-lg border-2 transition-all active:scale-95 backdrop-blur-md ${isLast ? 'bg-slate-100/50 border-slate-200 text-slate-300 opacity-50 cursor-not-allowed' : 'bg-white border-slate-200 text-slate-700 hover:border-primary hover:text-primary hover:bg-slate-50'}`}><ArrowRight size={16} strokeWidth={2.5} /></button>
+                                        <button type="button" aria-label={t('move.title')} onClick={() => runReorder(() => reorderGrid(card.id, -1))} disabled={isFirst} className={`pointer-events-auto w-8 h-8 flex items-center justify-center rounded-full shadow-lg border-2 transition-all active:scale-95 backdrop-blur-md ${isFirst ? 'bg-slate-100/50 border-slate-200 text-slate-300 opacity-50 cursor-not-allowed' : 'bg-white border-slate-200 text-slate-700 hover:border-primary hover:text-primary hover:bg-slate-50'}`}><ArrowLeft size={16} strokeWidth={2.5} /></button>
+                                        <button type="button" aria-label={t('move.title')} onClick={() => runReorder(() => reorderGrid(card.id, 1))} disabled={isLast} className={`pointer-events-auto w-8 h-8 flex items-center justify-center rounded-full shadow-lg border-2 transition-all active:scale-95 backdrop-blur-md ${isLast ? 'bg-slate-100/50 border-slate-200 text-slate-300 opacity-50 cursor-not-allowed' : 'bg-white border-slate-200 text-slate-700 hover:border-primary hover:text-primary hover:bg-slate-50'}`}><ArrowRight size={16} strokeWidth={2.5} /></button>
                                     </div>
                                 </>
                             )}
