@@ -17,11 +17,14 @@ import { voiceService } from '../services/voice.ts';
 import { audioPlayer } from '../services/audioPlayer.ts';
 import { pushHistory, clearHistory, isLegacyWord, HistoryEntry } from '../utils/history.ts';
 import { CORE_RAIL, FOLDER_VOCAB, VocabEntry, vocabSpokenForm } from '../utils/starterVocabulary.ts';
-import { planGridMove, planCoreMove } from '../utils/reorder.ts';
+import { planGridMove, planCoreMove, placeInSlots } from '../utils/reorder.ts';
 
 /** Debounce for persisting settings. Range controls fire on every pixel of a drag. */
 export const SETTINGS_FLUSH_DELAY_MS = 200;
 import { detectDeviceLanguage } from '../utils/languages.ts';
+
+/** A grid cell's occupant: a card or a folder, tagged with which. */
+type GridOccupant = (AACItem & { type: 'card' }) | (Category & { type: 'folder' });
 
 interface SpeakEasyContextType {
   profiles: ChildProfile[];
@@ -369,27 +372,10 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               .map(c => ({ ...c, type: 'folder' })),
       ];
 
-      // Grow the grid if a board somehow holds more occupants than its declared
-      // size, so nothing becomes unreachable.
-      const declared = grid.rows * grid.cols;
-      const maxSlot = occupants.reduce((m, o) => Math.max(m, o.slot ?? 0), -1);
-      const size = Math.max(declared, maxSlot + 1);
-
-      const cells: (any | null)[] = new Array(size).fill(null);
-      const overflow: any[] = [];
-      occupants.forEach(o => {
-          const s = o.slot;
-          if (typeof s === 'number' && s >= 0 && s < size && cells[s] === null) cells[s] = o;
-          else overflow.push(o);
-      });
-      // Anything without a usable slot (or colliding) takes the next free cell.
-      overflow.forEach(o => {
-          const free = cells.indexOf(null);
-          if (free !== -1) cells[free] = o;
-          else cells.push(o);
-      });
-
-      return cells;
+      // Anything without a usable slot (or colliding) takes the next free cell,
+      // and the grid grows if a board somehow holds more occupants than its
+      // declared size, so nothing becomes unreachable.
+      return placeInSlots(occupants, grid.rows * grid.cols);
   }, [library, categories, currentBoardId, currentFolderId, isEditMode, grid, settings.language]);
 
   /** Occupied cells only — for callers that need the items rather than the layout. */
@@ -1080,13 +1066,19 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const moveGridItemToSlot = async (itemId: string, toIndex: number) => {
-      const plan = planGridMove<any>(gridCells, itemId, toIndex);
+      // Besides the moved pair, the plan pins any item shown away from its
+      // stored slot, so nothing else jumps when the board reloads.
+      const plan = planGridMove<GridOccupant>(gridCells, itemId, toIndex);
       if (plan.length === 0) return;
 
       for (const { item, slot } of plan) {
-          const { type, ...rest } = item;
-          if (type === 'card') await saveItem({ ...rest, slot } as AACItem);
-          else await saveCategory({ ...rest, slot } as Category);
+          if (item.type === 'card') {
+              const { type: _type, ...card } = item;
+              await saveItem({ ...card, slot });
+          } else {
+              const { type: _type, ...folder } = item;
+              await saveCategory({ ...folder, slot });
+          }
       }
       await reloadCurrentData();
   };
