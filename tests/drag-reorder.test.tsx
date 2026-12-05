@@ -213,6 +213,38 @@ describe('useDragReorder', () => {
     expect(latest!.isDragActive()).toBe(false);
   });
 
+  it('a cancelled pointer mid-drag drops nothing and cleans up', () => {
+    const onDrop = vi.fn();
+    const { getByTestId } = render(<Board enabled onDrop={onDrop} />);
+    down(getByTestId('btn-0'), 50);
+    wait(400);
+    move(250);
+    fireEvent.pointerCancel(window, ptr(250));
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(latest!.drag).toBeNull();
+    expect(latest!.isDragActive()).toBe(false);
+    expect(document.querySelectorAll('[data-drag-ghost]')).toHaveLength(0);
+  });
+
+  it.each([
+    ['the window loses focus', () => fireEvent.blur(window)],
+    ['the page is hidden', () => fireEvent(document, new Event('visibilitychange'))],
+  ])('drops nothing when %s mid-drag', (_, interrupt) => {
+    // A mouse lift can be lost when focus leaves the window. Without this the
+    // card would stay in hand and land wherever the next click lets go.
+    const onDrop = vi.fn();
+    const { getByTestId } = render(<Board enabled onDrop={onDrop} />);
+    down(getByTestId('btn-0'), 50);
+    wait(400);
+    move(250);
+    act(() => { interrupt(); });
+    expect(latest!.drag).toBeNull();
+    expect(latest!.isDragActive()).toBe(false);
+    expect(document.querySelectorAll('[data-drag-ghost]')).toHaveLength(0);
+    up(250);
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
   it('drops only within the same zone', () => {
     const onDrop = vi.fn();
     const { getByTestId } = render(<Board enabled onDrop={onDrop} />);

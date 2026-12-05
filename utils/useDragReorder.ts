@@ -136,6 +136,8 @@ const createController = (
     window.removeEventListener('pointerup', onUp);
     window.removeEventListener('pointercancel', onCancel);
     window.removeEventListener('dragstart', preventDefault, true);
+    window.removeEventListener('blur', onLeave);
+    document.removeEventListener('visibilitychange', onLeave);
     if (s.active) setDrag(null);
   };
 
@@ -248,6 +250,14 @@ const createController = (
     if (session && e.pointerId === session.pointerId) cancel();
   }
 
+  /**
+   * Focus left the window or the page was hidden. A mouse lift can be lost
+   * then, which would leave the card in hand until some later click let go.
+   */
+  function onLeave() {
+    cancel();
+  }
+
   const pointerDown = (zone: DropZone, slot: number, itemId: string | undefined, e: React.PointerEvent) => {
     if (!e.isPrimary || e.button !== 0) return;
     if ((e.target as Element).closest?.(IGNORE_SELECTOR)) return;
@@ -274,6 +284,8 @@ const createController = (
     // A mouse on a card's picture would otherwise start the browser's own
     // image drag, which cancels the pointer.
     window.addEventListener('dragstart', preventDefault, true);
+    window.addEventListener('blur', onLeave);
+    document.addEventListener('visibilitychange', onLeave);
   };
 
   return { pointerDown, cancel, blockScroll, isActive: () => active };
