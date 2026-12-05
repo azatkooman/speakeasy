@@ -17,6 +17,7 @@ import { voiceService } from '../services/voice.ts';
 import { audioPlayer } from '../services/audioPlayer.ts';
 import { pushHistory, clearHistory, isLegacyWord, HistoryEntry } from '../utils/history.ts';
 import { CORE_RAIL, FOLDER_VOCAB, VocabEntry, vocabSpokenForm } from '../utils/starterVocabulary.ts';
+import { planGridMove, planCoreMove } from '../utils/reorder.ts';
 
 /** Debounce for persisting settings. Range controls fire on every pixel of a drag. */
 export const SETTINGS_FLUSH_DELAY_MS = 200;
@@ -79,6 +80,10 @@ interface SpeakEasyContextType {
   deleteFolderObj: (id: string) => Promise<void>;
   
   reorderGrid: (itemId: string, direction: -1 | 1) => Promise<void>;
+  /** Drop a card or folder on a cell: swap with what is there, or fill an empty cell. */
+  moveGridItemToSlot: (itemId: string, toIndex: number) => Promise<void>;
+  /** Drop a rail card on another rail position: the two swap. */
+  moveCoreItemToIndex: (itemId: string, toIndex: number) => Promise<void>;
   /** Move a card up or down the core rail. */
   reorderCore: (itemId: string, direction: -1 | 1) => Promise<void>;
   /** Add the starter vocabulary to an existing board without moving anything on it. */
@@ -1061,36 +1066,35 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return { added: toAdd.length, skipped, missingFolders };
   };
 
+  const moveCoreItemToIndex = async (itemId: string, toIndex: number) => {
+      const order = planCoreMove(coreItems, itemId, toIndex);
+      if (!order) return;
+      await Promise.all(order.map((item, idx) => saveItem({ ...item, slot: idx })));
+      await reloadCurrentData();
+  };
+
   const reorderCore = async (itemId: string, direction: -1 | 1) => {
       const from = coreItems.findIndex(i => i.id === itemId);
       if (from === -1) return;
-      const to = from + direction;
-      if (to < 0 || to >= coreItems.length) return;
+      await moveCoreItemToIndex(itemId, from + direction);
+  };
 
-      const order = [...coreItems];
-      [order[from], order[to]] = [order[to], order[from]];
-      await Promise.all(order.map((item, idx) => saveItem({ ...item, slot: idx })));
+  const moveGridItemToSlot = async (itemId: string, toIndex: number) => {
+      const plan = planGridMove<any>(gridCells, itemId, toIndex);
+      if (plan.length === 0) return;
+
+      for (const { item, slot } of plan) {
+          const { type, ...rest } = item;
+          if (type === 'card') await saveItem({ ...rest, slot } as AACItem);
+          else await saveCategory({ ...rest, slot } as Category);
+      }
       await reloadCurrentData();
   };
 
   const reorderGrid = async (itemId: string, direction: -1 | 1) => {
       const from = gridCells.findIndex(c => c && c.id === itemId);
       if (from === -1) return;
-      const to = from + direction;
-      if (to < 0 || to >= gridCells.length) return;
-
-      const moving = gridCells[from];
-      const displaced = gridCells[to];
-
-      const write = async (rec: any, slot: number) => {
-          const { type, ...rest } = rec;
-          if (type === 'card') await saveItem({ ...rest, slot } as AACItem);
-          else await saveCategory({ ...rest, slot } as Category);
-      };
-
-      await write(moving, to);
-      if (displaced) await write(displaced, from);
-      await reloadCurrentData();
+      await moveGridItemToSlot(itemId, from + direction);
   };
 
   const moveItemToFolder = async (item: any, type: 'card'|'folder', targetId: string) => {
@@ -1330,7 +1334,7 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setEditMode: setIsEditMode, setSearchQuery, setIsSearchActive,
       switchProfile, switchBoard, navigateToFolder, navigateBackFolder, navigateBackBoard,
       createProfile, updateProfile, removeProfile, createBoard, updateBoard, removeBoard, setBoardGridSize,
-      saveCard, saveFolderObj, saveLinkBoard, deleteCard, deleteFolderObj, reorderCore, addStarterVocabulary, exportCurrentProfile, importProfileFile, reorderGrid, moveItemToFolder,
+      saveCard, saveFolderObj, saveLinkBoard, deleteCard, deleteFolderObj, reorderCore, moveGridItemToSlot, moveCoreItemToIndex, addStarterVocabulary, exportCurrentProfile, importProfileFile, reorderGrid, moveItemToFolder,
       selectItem, addTypedWord, vocabulary, previewItemId, addToSentence, removeFromSentence, removeLastFromSentence, clearSentence, playSentence, setSentenceFromHistory
   };
 
