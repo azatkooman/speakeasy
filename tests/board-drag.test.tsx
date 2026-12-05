@@ -25,7 +25,7 @@ const makeCtx = (isEditMode: boolean) => {
     gridItems: [card('a'), folder],
     gridCells: [card('a'), null, folder],
     grid: { cols: 3, rows: 1 },
-    coreItems: [card('yes', { isCore: true })],
+    coreItems: [card('yes', { isCore: true }), card('no', { isCore: true })],
     sentence: [], categories: [], breadcrumbs: [], profiles: [{ id: 'p1' }], boards: [],
     vocabulary: [], searchResults: [], library: {},
     settings: { language: 'en', selectionMode: 'release' },
@@ -49,10 +49,10 @@ const cell = (zone: string, slot: number) =>
 const ptr = { clientX: 0, clientY: 0, pointerId: 1, isPrimary: true, button: 0 };
 const hold = () => act(() => { vi.advanceTimersByTime(400); });
 
-/** Hold slot 0's card, drag it to the given cell, let go. */
-const dragTo = (target: HTMLElement) => {
+/** Hold a card (slot 0 of the grid by default), drag it to the given cell, let go. */
+const dragTo = (target: HTMLElement, from: HTMLElement = cell('grid', 0)) => {
   document.elementFromPoint = () => target;
-  fireEvent.pointerDown(cell('grid', 0), ptr);
+  fireEvent.pointerDown(from, ptr);
   hold();
   fireEvent.pointerMove(window, ptr);
   fireEvent.pointerUp(window, ptr);
@@ -94,6 +94,33 @@ describe('BoardPage drag to reorder', () => {
     render(<BoardPage />);
     dragTo(cell('grid', 1));
     expect(ctx.moveGridItemToSlot).toHaveBeenCalledWith('a', 1);
+  });
+
+  it('moves a rail card by its id when dropped on another rail cell', () => {
+    ctx = makeCtx(true);
+    render(<BoardPage />);
+    dragTo(cell('rail', 1), cell('rail', 0));
+    expect(ctx.moveCoreItemToIndex).toHaveBeenCalledWith('yes', 1);
+    expect(ctx.moveGridItemToSlot).not.toHaveBeenCalled();
+  });
+
+  it('stops the board scrolling under a dragged card in the grid and the rail', () => {
+    ctx = makeCtx(true);
+    render(<BoardPage />);
+    const touchMove = (target: Element) => {
+      const ev = new Event('touchmove', { bubbles: true, cancelable: true });
+      target.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    for (const from of [cell('grid', 0), cell('rail', 0)]) {
+      document.elementFromPoint = () => from;
+      fireEvent.pointerDown(from, ptr);
+      hold();
+      expect(touchMove(from)).toBe(true);
+      fireEvent.pointerUp(window, ptr);
+      act(() => { vi.runAllTimers(); });
+      expect(touchMove(from)).toBe(false);
+    }
   });
 
   it('moves the card picked up, not whatever its slot holds after a reload', () => {

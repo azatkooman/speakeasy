@@ -25,6 +25,13 @@ interface Options {
    */
   onDrop: (zone: DropZone, fromSlot: number, toSlot: number, itemId: string | undefined) => void;
   scrollContainers: ScrollContainers;
+  /**
+   * The narrowest element that holds every draggable cell. The listener that
+   * stops scrolling during a drag goes here, not on document: a non-passive
+   * touchmove listener makes every touch scroll under it wait for the main
+   * thread, and modals and settings should not pay for that.
+   */
+  touchRoot: React.RefObject<HTMLElement | null>;
 }
 
 /** How long a press must stay still before the card lifts. */
@@ -240,7 +247,8 @@ const createController = (
    * Stops the page scrolling under a finger that carries a card. Chrome
    * decides at touchstart whether a touch's moves can be cancelled, so this
    * must already be registered (non-passive) before the press starts. It is
-   * attached for as long as the hook is enabled and only blocks during a drag.
+   * attached to the touch root for as long as the hook is enabled and only
+   * blocks during a drag.
    */
   const blockScroll = (e: TouchEvent) => {
     if (session?.active) e.preventDefault();
@@ -305,7 +313,7 @@ const preventContextMenu = (e: React.MouseEvent) => e.preventDefault();
  * board is never mistaken for a drag. Empty grid cells pass draggable=false:
  * they are drop targets only.
  */
-export const useDragReorder = ({ enabled, onDrop, scrollContainers }: Options) => {
+export const useDragReorder = ({ enabled, onDrop, scrollContainers, touchRoot }: Options) => {
   const [drag, setDrag] = useState<DragState | null>(null);
   const onDropRef = useRef(onDrop);
   const containersRef = useRef(scrollContainers);
@@ -326,9 +334,11 @@ export const useDragReorder = ({ enabled, onDrop, scrollContainers }: Options) =
       controller.cancel();
       return;
     }
-    document.addEventListener('touchmove', controller.blockScroll, { passive: false });
-    return () => document.removeEventListener('touchmove', controller.blockScroll);
-  }, [enabled, controller]);
+    const root = touchRoot.current;
+    if (!root) return;
+    root.addEventListener('touchmove', controller.blockScroll, { passive: false });
+    return () => root.removeEventListener('touchmove', controller.blockScroll);
+  }, [enabled, controller, touchRoot]);
   useEffect(() => () => controller.cancel(), [controller]);
 
   const cellProps = useCallback((zone: DropZone, slot: number, draggable: boolean, itemId?: string) => ({

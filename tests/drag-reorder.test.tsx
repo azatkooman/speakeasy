@@ -32,12 +32,13 @@ const Board = ({ enabled, onDrop, onCellClick, ids = ['a', 'b', 'c'] }: {
 }) => {
   const grid = useRef<HTMLElement | null>(null);
   const rail = useRef<HTMLElement | null>(null);
+  const root = useRef<HTMLDivElement | null>(null);
   const { cellProps, drag, isDragActive } = useDragReorder({
-    enabled, onDrop, scrollContainers: { grid, rail },
+    enabled, onDrop, scrollContainers: { grid, rail }, touchRoot: root,
   });
   latest = { drag, isDragActive };
   return (
-    <div>
+    <div ref={root} data-testid="root">
       {[0, 1, 2].map(slot => (
         <div key={slot} data-testid={`grid-${slot}`} {...cellProps('grid', slot, true, ids[slot])}>
           <button type="button" data-testid={`btn-${slot}`} onClick={onCellClick}>card {slot}</button>
@@ -180,25 +181,38 @@ describe('useDragReorder', () => {
     expect(latest!.drag).toBeNull();
   });
 
-  it('lets the page scroll until pick-up, then stops it', () => {
-    const touchMove = () => {
+  it('lets the board scroll until pick-up, then stops it', () => {
+    const touchMove = (target: Element) => {
       const ev = new Event('touchmove', { bubbles: true, cancelable: true });
-      document.body.dispatchEvent(ev);
+      target.dispatchEvent(ev);
       return ev.defaultPrevented;
     };
     // Chrome fixes at touchstart whether a touch's moves can be cancelled, so
     // a non-passive listener must exist before any press, not from pick-up.
-    const add = vi.spyOn(document, 'addEventListener');
+    // It sits on the board only: on document it would make every touch
+    // scroll on the page, modals included, wait for the main thread.
+    // Spy where happy-dom's nodes actually get addEventListener from, which
+    // is not always the global EventTarget.
+    let owner: object = document;
+    while (!Object.prototype.hasOwnProperty.call(owner, 'addEventListener')) owner = Object.getPrototypeOf(owner);
+    const add = vi.spyOn(owner as EventTarget, 'addEventListener');
     const { getByTestId } = render(<Board enabled onDrop={() => {}} />);
-    expect(add.mock.calls.some(([type, , opts]) =>
-      type === 'touchmove' && typeof opts === 'object' && opts.passive === false)).toBe(true);
+    // React's own touchmove listeners are passive, so only ours is left.
+    const blockers = add.mock.calls
+      .map((call, i) => ({ call, on: add.mock.contexts[i] }))
+      .filter(({ call: [type, , opts] }) =>
+        type === 'touchmove' && typeof opts === 'object' && opts.passive === false);
     add.mockRestore();
-    down(getByTestId('btn-0'), 50);
-    expect(touchMove()).toBe(false);
+    expect(blockers).toHaveLength(1);
+    expect(blockers[0].on).toBe(getByTestId('root'));
+
+    const card = getByTestId('btn-0');
+    down(card, 50);
+    expect(touchMove(card)).toBe(false);
     wait(400);
-    expect(touchMove()).toBe(true);
+    expect(touchMove(card)).toBe(true);
     up(50);
-    expect(touchMove()).toBe(false);
+    expect(touchMove(card)).toBe(false);
   });
 
   it('a throwing onDrop does not leave the drag stuck active', () => {

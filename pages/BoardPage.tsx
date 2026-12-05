@@ -90,6 +90,8 @@ export const BoardPage: React.FC = () => {
   }, [foundItemId]);
   const mainRef = useRef<HTMLElement>(null);
   const railRef = useRef<HTMLElement>(null);
+  /** Holds both the rail and the grid: the drag's touch listener lives here. */
+  const boardRef = useRef<HTMLDivElement>(null);
   const prevGridLength = useRef(0);
 
   useEffect(() => {
@@ -359,6 +361,7 @@ export const BoardPage: React.FC = () => {
               : moveCoreItemToIndex(itemId, to));
       },
       scrollContainers: { grid: mainRef, rail: railRef },
+      touchRoot: boardRef,
   });
   /** Dims the card in hand and rings the cell it would land on. */
   const dragClass = (zone: DropZone, slot: number, rounded: string) => {
@@ -428,7 +431,7 @@ export const BoardPage: React.FC = () => {
 
       {/* data-editing lets index.css stop long-press text selection on cells
           while they can be dragged. */}
-      <div className="flex-1 flex min-h-0" data-editing={isEditMode || undefined}>
+      <div ref={boardRef} className="flex-1 flex min-h-0" data-editing={isEditMode || undefined}>
 
       {/*
         Persistent core-word rail. Core items are board-scoped, so this does not
