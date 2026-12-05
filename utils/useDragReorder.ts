@@ -1,0 +1,289 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type React from 'react';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
+
+export type DropZone = 'grid' | 'rail';
+
+export interface DragState {
+  zone: DropZone;
+  fromSlot: number;
+  /** The same-zone cell under the finger, or null when over anything else. */
+  overSlot: number | null;
+}
+
+type ScrollContainers = {
+  grid: React.RefObject<HTMLElement | null>;
+  rail: React.RefObject<HTMLElement | null>;
+};
+
+interface Options {
+  enabled: boolean;
+  onDrop: (zone: DropZone, fromSlot: number, toSlot: number) => void;
+  scrollContainers: ScrollContainers;
+}
+
+/** How long a press must stay still before the card lifts. */
+const HOLD_MS = 400;
+/** Moving further than this during the hold is a swipe or scroll, not a pick-up. */
+const MOVE_TOLERANCE_PX = 8;
+/** Distance from a scroll container's top or bottom edge where auto-scroll starts. */
+const EDGE_PX = 60;
+/** Fastest auto-scroll, reached at the very edge. */
+const MAX_SCROLL_PX = 12;
+const GHOST_SCALE = 1.05;
+
+const IGNORE_SELECTOR = '[data-cell-edit],[data-cell-reorder]';
+
+interface Session {
+  pointerId: number;
+  zone: DropZone;
+  fromSlot: number;
+  overSlot: number | null;
+  cell: HTMLElement;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  active: boolean;
+  timer: number | null;
+  ghost: HTMLElement | null;
+  frame: number | null;
+}
+
+const preventDefault = (e: Event) => e.preventDefault();
+
+const hitTest = (zone: DropZone, x: number, y: number): number | null => {
+  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop-slot]');
+  if (!el || el.dataset.dropZone !== zone) return null;
+  const slot = Number(el.dataset.dropSlot);
+  return Number.isFinite(slot) ? slot : null;
+};
+
+const makeGhost = (cell: HTMLElement): HTMLElement => {
+  const rect = cell.getBoundingClientRect();
+  const ghost = cell.cloneNode(true) as HTMLElement;
+  // The copy must never count as a drop target.
+  ghost.removeAttribute('data-drop-slot');
+  ghost.removeAttribute('data-drop-zone');
+  ghost.setAttribute('data-drag-ghost', '');
+  ghost.setAttribute('aria-hidden', 'true');
+  Object.assign(ghost.style, {
+    position: 'fixed',
+    left: `${rect.left}px`,
+    top: `${rect.top}px`,
+    width: `${rect.width}px`,
+    height: `${rect.height}px`,
+    margin: '0',
+    pointerEvents: 'none',
+    zIndex: '100',
+    opacity: '0.9',
+    willChange: 'transform',
+  });
+  return ghost;
+};
+
+/**
+ * The gesture itself, as plain DOM code. Built once per hook instance so the
+ * window listeners keep the same identity and can always be removed again.
+ * Everything that changes between renders is read through the getters.
+ */
+const createController = (
+  setDrag: (d: DragState | null) => void,
+  getOnDrop: () => Options['onDrop'],
+  getContainers: () => ScrollContainers,
+) => {
+  let session: Session | null = null;
+  /** True from pick-up until the end of the task that handles the lift. */
+  let active = false;
+
+  const updateOver = (s: Session) => {
+    const over = hitTest(s.zone, s.x, s.y);
+    if (over === s.overSlot) return;
+    s.overSlot = over;
+    setDrag({ zone: s.zone, fromSlot: s.fromSlot, overSlot: over });
+  };
+
+  const placeGhost = (s: Session) => {
+    if (s.ghost) {
+      s.ghost.style.transform =
+        `translate(${s.x - s.startX}px, ${s.y - s.startY}px) scale(${GHOST_SCALE})`;
+    }
+  };
+
+  /** Removes everything the session added. Safe to call at any point. */
+  const end = () => {
+    const s = session;
+    if (!s) return;
+    session = null;
+    if (s.timer !== null) clearTimeout(s.timer);
+    if (s.frame !== null) cancelAnimationFrame(s.frame);
+    s.ghost?.remove();
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    window.removeEventListener('dragstart', preventDefault, true);
+    document.removeEventListener('touchmove', preventDefault);
+    if (s.active) setDrag(null);
+  };
+
+  const cancel = () => {
+    end();
+    active = false;
+  };
+
+  const autoScroll = () => {
+    const s = session;
+    if (!s?.active) return;
+    const box = getContainers()[s.zone].current;
+    if (box) {
+      const rect = box.getBoundingClientRect();
+      let depth = 0; // how far into the edge band, negative at the top
+      if (s.y < rect.top + EDGE_PX) depth = s.y - (rect.top + EDGE_PX);
+      else if (s.y > rect.bottom - EDGE_PX) depth = s.y - (rect.bottom - EDGE_PX);
+      const step = Math.max(-MAX_SCROLL_PX, Math.min(MAX_SCROLL_PX, depth * MAX_SCROLL_PX / EDGE_PX));
+      if (step !== 0) {
+        const before = box.scrollTop;
+        box.scrollTop += step;
+        // Cells slid under a still finger, so what it is over may have changed.
+        if (box.scrollTop !== before) updateOver(s);
+      }
+    }
+    s.frame = requestAnimationFrame(autoScroll);
+  };
+
+  const pickUp = () => {
+    const s = session;
+    if (!s) return;
+    s.timer = null;
+    s.active = true;
+    active = true;
+
+    try {
+      Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+    } catch { /* no haptics on the web */ }
+
+    s.ghost = makeGhost(s.cell);
+    placeGhost(s);
+    document.body.appendChild(s.ghost);
+
+    // Stop the page scrolling under the finger while it carries a card.
+    document.addEventListener('touchmove', preventDefault, { passive: false });
+
+    s.overSlot = s.fromSlot;
+    setDrag({ zone: s.zone, fromSlot: s.fromSlot, overSlot: s.fromSlot });
+    s.frame = requestAnimationFrame(autoScroll);
+  };
+
+  function onMove(e: PointerEvent) {
+    const s = session;
+    if (!s || e.pointerId !== s.pointerId) return;
+    s.x = e.clientX;
+    s.y = e.clientY;
+    if (!s.active) {
+      if (Math.hypot(s.x - s.startX, s.y - s.startY) > MOVE_TOLERANCE_PX) cancel();
+      return;
+    }
+    placeGhost(s);
+    updateOver(s);
+  }
+
+  function onUp(e: PointerEvent) {
+    const s = session;
+    if (!s || e.pointerId !== s.pointerId) return;
+    if (!s.active) { cancel(); return; }
+    const over = hitTest(s.zone, e.clientX, e.clientY);
+    end();
+    if (over !== null && over !== s.fromSlot) getOnDrop()(s.zone, s.fromSlot, over);
+
+    // The lift still produces a click on the card. Eat that one click, then
+    // let clicks through again.
+    const swallow = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+    window.addEventListener('click', swallow, true);
+    setTimeout(() => {
+      window.removeEventListener('click', swallow, true);
+      active = false;
+    }, 0);
+  }
+
+  function onCancel(e: PointerEvent) {
+    if (session && e.pointerId === session.pointerId) cancel();
+  }
+
+  const pointerDown = (zone: DropZone, slot: number, e: React.PointerEvent) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    if ((e.target as Element).closest?.(IGNORE_SELECTOR)) return;
+    if (session) return;
+    session = {
+      pointerId: e.pointerId,
+      zone,
+      fromSlot: slot,
+      overSlot: null,
+      cell: e.currentTarget as HTMLElement,
+      startX: e.clientX,
+      startY: e.clientY,
+      x: e.clientX,
+      y: e.clientY,
+      active: false,
+      timer: window.setTimeout(pickUp, HOLD_MS),
+      ghost: null,
+      frame: null,
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    // A mouse on a card's picture would otherwise start the browser's own
+    // image drag, which cancels the pointer.
+    window.addEventListener('dragstart', preventDefault, true);
+  };
+
+  return { pointerDown, cancel, isActive: () => active };
+};
+
+const preventContextMenu = (e: React.MouseEvent) => e.preventDefault();
+
+/**
+ * Hold a card about 400 ms, drag it, let go on another cell of the same zone
+ * to swap them. For parent mode.
+ *
+ * Listens on window rather than on the cell: the cell's button holds pointer
+ * capture (see useSelectable), so moves and the lift are retargeted to that
+ * button, but they still bubble up to window.
+ *
+ * The finger has to stay put through the hold, so a tap or a scroll of the
+ * board is never mistaken for a drag. Empty grid cells pass draggable=false:
+ * they are drop targets only.
+ */
+export const useDragReorder = ({ enabled, onDrop, scrollContainers }: Options) => {
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const onDropRef = useRef(onDrop);
+  const containersRef = useRef(scrollContainers);
+  useEffect(() => {
+    onDropRef.current = onDrop;
+    containersRef.current = scrollContainers;
+  });
+
+  const [controller] = useState(() => createController(
+    setDrag,
+    () => onDropRef.current,
+    () => containersRef.current,
+  ));
+
+  // Leaving parent mode drops whatever is in hand; so does unmounting.
+  useEffect(() => {
+    if (!enabled) controller.cancel();
+  }, [enabled, controller]);
+  useEffect(() => () => controller.cancel(), [controller]);
+
+  const cellProps = useCallback((zone: DropZone, slot: number, draggable: boolean) => ({
+    'data-drop-zone': zone,
+    'data-drop-slot': slot,
+    ...(enabled && draggable
+      ? {
+          onPointerDown: (e: React.PointerEvent) => controller.pointerDown(zone, slot, e),
+          onContextMenu: preventContextMenu,
+        }
+      : {}),
+  }), [enabled, controller]);
+
+  return { cellProps, drag, isDragActive: controller.isActive };
+};

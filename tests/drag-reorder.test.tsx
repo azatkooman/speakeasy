@@ -1,0 +1,146 @@
+// @vitest-environment happy-dom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import React, { useRef } from 'react';
+import { render, fireEvent, act, cleanup } from '@testing-library/react';
+import { useDragReorder, DragState, DropZone } from '../utils/useDragReorder';
+
+// Haptics has no web implementation worth exercising here.
+vi.mock('@capacitor/haptics', () => ({
+  Haptics: { impact: vi.fn(() => Promise.resolve()) },
+  ImpactStyle: { Light: 'LIGHT' },
+}));
+
+/**
+ * Three grid cells laid out 100 px apart on x, plus one rail cell at x 500.
+ * The DOM has no layout, so document.elementFromPoint is stubbed to answer
+ * from the same table.
+ */
+const cellAt = (x: number): Element | null => {
+  if (x >= 500) return document.querySelector('[data-testid="rail-0"]');
+  const i = Math.floor(x / 100);
+  return document.querySelector(`[data-testid="grid-${i}"]`);
+};
+
+let latest: { drag: DragState | null; isDragActive: () => boolean } | null = null;
+
+const Board = ({ enabled, onDrop, onCellClick }: {
+  enabled: boolean;
+  onDrop: (zone: DropZone, from: number, to: number) => void;
+  onCellClick?: () => void;
+}) => {
+  const grid = useRef<HTMLElement | null>(null);
+  const rail = useRef<HTMLElement | null>(null);
+  const { cellProps, drag, isDragActive } = useDragReorder({
+    enabled, onDrop, scrollContainers: { grid, rail },
+  });
+  latest = { drag, isDragActive };
+  return (
+    <div>
+      {[0, 1, 2].map(slot => (
+        <div key={slot} data-testid={`grid-${slot}`} {...cellProps('grid', slot, true)}>
+          <button type="button" data-testid={`btn-${slot}`} onClick={onCellClick}>card {slot}</button>
+          {slot === 0 && <button type="button" data-cell-edit data-testid="gear">gear</button>}
+        </div>
+      ))}
+      <div data-testid="rail-0" {...cellProps('rail', 0, true)}>rail</div>
+    </div>
+  );
+};
+
+const ptr = (x: number) => ({ clientX: x, clientY: 10, pointerId: 1, isPrimary: true, button: 0 });
+const down = (el: Element, x: number) => fireEvent.pointerDown(el, ptr(x));
+const move = (x: number) => fireEvent.pointerMove(window, ptr(x));
+const up = (x: number) => fireEvent.pointerUp(window, ptr(x));
+const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+
+describe('useDragReorder', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    document.elementFromPoint = (x: number) => cellAt(x);
+    latest = null;
+  });
+  afterEach(() => {
+    cleanup();
+    // A drop leaves a one-tick click swallower on window; let it expire so it
+    // cannot eat the next test's click.
+    vi.runOnlyPendingTimers();
+    vi.useRealTimers();
+  });
+
+  it('picks up after holding 400 ms', () => {
+    const { getByTestId } = render(<Board enabled onDrop={() => {}} />);
+    down(getByTestId('btn-0'), 50);
+    wait(399);
+    expect(latest!.drag).toBeNull();
+    wait(1);
+    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 0, overSlot: 0 });
+    expect(latest!.isDragActive()).toBe(true);
+  });
+
+  it('a swipe is not a pick-up', () => {
+    const { getByTestId } = render(<Board enabled onDrop={() => {}} />);
+    down(getByTestId('btn-0'), 50);
+    wait(100);
+    move(60);
+    wait(400);
+    expect(latest!.drag).toBeNull();
+    expect(latest!.isDragActive()).toBe(false);
+  });
+
+  it('drops on another cell', () => {
+    const onDrop = vi.fn();
+    const { getByTestId } = render(<Board enabled onDrop={onDrop} />);
+    down(getByTestId('btn-0'), 50);
+    wait(400);
+    move(250);
+    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 0, overSlot: 2 });
+    up(250);
+    expect(onDrop).toHaveBeenCalledTimes(1);
+    expect(onDrop).toHaveBeenCalledWith('grid', 0, 2);
+    expect(latest!.drag).toBeNull();
+    expect(document.querySelectorAll('[data-drag-ghost]')).toHaveLength(0);
+  });
+
+  it('dropping on its own cell does nothing and swallows the click', () => {
+    const onDrop = vi.fn();
+    const onCellClick = vi.fn();
+    const { getByTestId } = render(<Board enabled onDrop={onDrop} onCellClick={onCellClick} />);
+    down(getByTestId('btn-0'), 50);
+    wait(400);
+    up(50);
+    fireEvent.click(getByTestId('btn-0'));
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onCellClick).not.toHaveBeenCalled();
+    expect(latest!.drag).toBeNull();
+    // Only that one click: the next one is a real press again.
+    wait(0);
+    fireEvent.click(getByTestId('btn-0'));
+    expect(onCellClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores presses on the gear and arrows', () => {
+    const { getByTestId } = render(<Board enabled onDrop={() => {}} />);
+    down(getByTestId('gear'), 50);
+    wait(400);
+    expect(latest!.drag).toBeNull();
+  });
+
+  it('does nothing when disabled', () => {
+    const { getByTestId } = render(<Board enabled={false} onDrop={() => {}} />);
+    down(getByTestId('btn-0'), 50);
+    wait(400);
+    expect(latest!.drag).toBeNull();
+  });
+
+  it('drops only within the same zone', () => {
+    const onDrop = vi.fn();
+    const { getByTestId } = render(<Board enabled onDrop={onDrop} />);
+    down(getByTestId('btn-1'), 150);
+    wait(400);
+    move(550);
+    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 1, overSlot: null });
+    up(550);
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(latest!.drag).toBeNull();
+  });
+});
