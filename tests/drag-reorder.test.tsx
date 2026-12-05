@@ -63,8 +63,8 @@ describe('useDragReorder', () => {
   });
   afterEach(() => {
     cleanup();
-    // A drop leaves a one-tick click swallower on window; let it expire so it
-    // cannot eat the next test's click.
+    // A drop leaves a short-lived click swallower on window; let it expire so
+    // it cannot eat the next test's click.
     vi.runOnlyPendingTimers();
     vi.useRealTimers();
   });
@@ -127,9 +127,42 @@ describe('useDragReorder', () => {
     expect(onDrop).not.toHaveBeenCalled();
     expect(onCellClick).not.toHaveBeenCalled();
     expect(latest!.drag).toBeNull();
-    // Only that one click: the next one is a real press again.
-    wait(0);
+    // A new press ends the swallowing: its click is a real press again.
+    down(getByTestId('btn-0'), 50);
+    up(50);
     fireEvent.click(getByTestId('btn-0'));
+    expect(onCellClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps swallowing a late click after the lift until the next press', () => {
+    // Android sends the click after a touch from a separate task, so it can
+    // land well after pointerup. A folder put back where it was must not open.
+    const onCellClick = vi.fn();
+    const { getByTestId } = render(<Board enabled onDrop={() => {}} onCellClick={onCellClick} />);
+    down(getByTestId('btn-2'), 250);
+    wait(400);
+    up(250);
+    wait(300);
+    expect(latest!.isDragActive()).toBe(true);
+    fireEvent.click(getByTestId('btn-2'));
+    expect(onCellClick).not.toHaveBeenCalled();
+    // The next press is a fresh one: its click goes through.
+    down(getByTestId('btn-2'), 250);
+    expect(latest!.isDragActive()).toBe(false);
+    up(250);
+    fireEvent.click(getByTestId('btn-2'));
+    expect(onCellClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops swallowing clicks 400 ms after the lift', () => {
+    const onCellClick = vi.fn();
+    const { getByTestId } = render(<Board enabled onDrop={() => {}} onCellClick={onCellClick} />);
+    down(getByTestId('btn-2'), 250);
+    wait(400);
+    up(250);
+    wait(400);
+    expect(latest!.isDragActive()).toBe(false);
+    fireEvent.click(getByTestId('btn-2'));
     expect(onCellClick).toHaveBeenCalledTimes(1);
   });
 
@@ -176,7 +209,7 @@ describe('useDragReorder', () => {
     move(250);
     expect(() => up(250)).toThrow('save failed');
     expect(onDrop).toHaveBeenCalledTimes(1);
-    wait(0);
+    wait(400);
     expect(latest!.isDragActive()).toBe(false);
   });
 

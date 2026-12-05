@@ -36,6 +36,12 @@ const EDGE_PX = 60;
 /** Fastest auto-scroll, reached at the very edge. */
 const MAX_SCROLL_PX = 12;
 const GHOST_SCALE = 1.05;
+/**
+ * How long after a lift a click still counts as the lift's own. Android sends
+ * the click after a touch from a separate gesture event, so it can land well
+ * after pointerup. The next press ends the window sooner.
+ */
+const CLICK_WINDOW_MS = 400;
 
 const IGNORE_SELECTOR = '[data-cell-edit],[data-cell-reorder]';
 
@@ -99,8 +105,10 @@ const createController = (
   getContainers: () => ScrollContainers,
 ) => {
   let session: Session | null = null;
-  /** True from pick-up until the end of the task that handles the lift. */
+  /** True from pick-up until the lift's click window closes. */
   let active = false;
+  /** Ends the click window after a lift, if one is open. */
+  let closeClickWindow: (() => void) | null = null;
 
   const updateOver = (s: Session) => {
     const over = hitTest(s.zone, s.x, s.y);
@@ -133,7 +141,30 @@ const createController = (
 
   const cancel = () => {
     end();
+    closeClickWindow?.();
     active = false;
+  };
+
+  /**
+   * The lift still produces a click on the card. Eat it, and keep
+   * isDragActive() true, until the window runs out or the next press starts.
+   */
+  const openClickWindow = () => {
+    closeClickWindow?.();
+    const swallow = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+    const close = () => {
+      if (closeClickWindow !== close) return;
+      closeClickWindow = null;
+      clearTimeout(timer);
+      window.removeEventListener('click', swallow, true);
+      window.removeEventListener('pointerdown', close, true);
+      active = false;
+    };
+    const timer = window.setTimeout(close, CLICK_WINDOW_MS);
+    window.addEventListener('click', swallow, true);
+    // Capture on window runs before React's handler for the new press.
+    window.addEventListener('pointerdown', close, true);
+    closeClickWindow = close;
   };
 
   const autoScroll = () => {
@@ -196,15 +227,9 @@ const createController = (
     const over = hitTest(s.zone, e.clientX, e.clientY);
     end();
 
-    // The lift still produces a click on the card. Eat that one click, then
-    // let clicks through again. Set up before onDrop so a throwing onDrop
-    // cannot leave isDragActive() stuck at true.
-    const swallow = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
-    window.addEventListener('click', swallow, true);
-    setTimeout(() => {
-      window.removeEventListener('click', swallow, true);
-      active = false;
-    }, 0);
+    // Set up before onDrop so a throwing onDrop cannot leave isDragActive()
+    // stuck at true.
+    openClickWindow();
 
     if (over !== null && over !== s.fromSlot) getOnDrop()(s.zone, s.fromSlot, over, s.itemId);
   }
