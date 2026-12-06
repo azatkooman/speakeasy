@@ -27,6 +27,7 @@ const { values: args } = parseArgs({
     width: { type: 'string', default: '412' },
     height: { type: 'string', default: '732' },
     scale: { type: 'string', default: '3' },
+    device: { type: 'string', default: 'phone' },
   },
 });
 if (!args.out || !args.photo) {
@@ -36,9 +37,12 @@ if (!args.out || !args.photo) {
 
 async function captureLocale(locale) {
   const code = LOCALES[locale];
-  const dir = join(resolve(args.out), locale, 'raw');
+  const TABLET = args.device === 'tablet';
+  const dir = join(resolve(args.out), locale, TABLET ? 'raw-tablet' : 'raw');
   mkdirSync(dir, { recursive: true });
-  const p = await launch({ lang: locale, width: +args.width, height: +args.height, scale: +args.scale });
+  const p = TABLET
+    ? await launch({ lang: locale, width: 1280, height: 720, scale: 1.5, mobile: false })
+    : await launch({ lang: locale, width: +args.width, height: +args.height, scale: +args.scale });
   const shot = async (name) => { await sleep(700); await p.screenshot(join(dir, `${name}.png`)); console.log(`  ${locale}/${name}`); };
   const t = (key) => p.eval(`import('/services/translations.ts').then(m => m.getTranslation(${JSON.stringify(code)}, ${JSON.stringify(key)}))`);
   const aria = async (key) => `[aria-label=${JSON.stringify(await t(key))}]`;
@@ -50,6 +54,8 @@ async function captureLocale(locale) {
         .filter(e => e.getClientRects().length && (e.innerText || '').trim().toLowerCase() === want);
       const el = els[els.length - 1];
       if (!el) return null;
+      // Middle of the screen, clear of the parent-mode bar at the bottom.
+      el.scrollIntoView({ block: 'center' });
       const r = el.getBoundingClientRect();
       return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     })()`);

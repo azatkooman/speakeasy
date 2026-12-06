@@ -68,6 +68,12 @@
     box-shadow: 0 30px 80px rgba(30, 27, 75, 0.45);
   }
   .screen img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: top; }
+  /* Tablet (landscape 16:9): ?device=tablet */
+  html.tablet, html.tablet body { width: 1920px; height: 1080px; }
+  .tablet .headline { height: 196px; width: 1700px; }
+  .tablet .headline h1 { font-size: 80px; }
+  .tablet .screen { width: 1440px; height: 822px; border-radius: 40px; }
+  .tablet .credit { margin-bottom: 22px; font-size: 22px; }
   .credit {
     margin-top: auto;
     margin-bottom: 52px;
@@ -86,6 +92,7 @@
   const CREDIT_PREFIX = { en: 'Symbols', ru: 'Символы', fr: 'Pictogrammes', es: 'Pictogramas', de: 'Symbole' };
   const q = new URLSearchParams(location.search);
   const lang = q.get('lang') || 'en';
+  if (q.get('device') === 'tablet') document.documentElement.classList.add('tablet');
   document.documentElement.lang = lang;
   document.getElementById('headline').textContent = q.get('headline') || '';
   document.getElementById('shot').src = q.get('img') || '';
@@ -98,7 +105,7 @@
     await document.fonts.ready;
     const h1 = document.getElementById('headline');
     const box = h1.parentElement;
-    let size = 88;
+    let size = parseFloat(getComputedStyle(h1).fontSize);
     const lines = () => Math.round(h1.getBoundingClientRect().height / (size * 1.08));
     while (size > 48 && (lines() > 2 || h1.scrollWidth > box.clientWidth || h1.getBoundingClientRect().height > box.clientHeight)) {
       size -= 2;

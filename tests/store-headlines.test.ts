@@ -50,3 +50,10 @@ describe('store headlines', () => {
     expect(frame).toContain('CC BY-NC-SA');
   });
 });
+
+describe('tablet frame', () => {
+  it('frame.html has a 1920 x 1080 tablet layout', () => {
+    expect(frame).toMatch(/\.tablet[^{]*\{[^}]*width:\s*1920px/);
+    expect(frame).toMatch(/\.tablet[^{]*\{[^}]*height:\s*1080px/);
+  });
+});
