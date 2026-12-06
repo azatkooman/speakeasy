@@ -60,3 +60,7 @@ Owner approved the wrap approach.
   use the right language.
 - Result at 412 px: every starter word in all 5 languages fits in at most 2 lines;
   longer custom labels end with "…" after 2 lines; the picture stays 33 px tall.
+- Review fix: with 4 px of side padding the 6 px focus/scan/drag rings were clipped by
+  the column. On phones, side column rings drop their 2 px offset (`max-sm:ring-offset-0`)
+  so the 4 px ring fits. Wrapping classes are phone-only (`max-sm:`), so tablets keep
+  one line with "…" exactly as before.

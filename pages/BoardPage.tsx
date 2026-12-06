@@ -460,7 +460,7 @@ export const BoardPage: React.FC = () => {
                 // rail is invisible while rows are being scanned: each rail
                 // item is its own row, so a switch user would be stepping
                 // through four rows with nothing on screen to show it.
-                <div key={card.id} data-part="cell" data-theme-color={getCardThemeKey(card)} {...cellProps('rail', railIdx, true, card.id)} className={`relative shrink-0 ${scanner.focusedRow === railIdx ? 'ring-4 ring-sky-500/60 rounded-2xl' : ''} ${dragClass('rail', railIdx, 'rounded-2xl')}`}>
+                <div key={card.id} data-part="cell" data-theme-color={getCardThemeKey(card)} {...cellProps('rail', railIdx, true, card.id)} className={`relative shrink-0 max-sm:ring-offset-0 ${scanner.focusedRow === railIdx ? 'ring-4 ring-sky-500/60 rounded-2xl' : ''} ${dragClass('rail', railIdx, 'rounded-2xl')}`}>
                 <GridCellButton
                   onActivate={() => { if (!isDragActive()) selectItem(card); }}
                   selectionMode={settings.selectionMode || 'release'}
@@ -468,12 +468,12 @@ export const BoardPage: React.FC = () => {
                   isPreviewArmed={previewItemId === card.id}
                   isScanFocused={scanner.focusedId === `core:${card.id}`}
                   dataPart="card-surface"
-                  className={`relative w-full h-[4.25rem] sm:h-20 rounded-2xl bg-white border-2 ${style.border} shadow-[0_3px_0_0] ${style.shadow} flex flex-col overflow-hidden ${card.isVisible === false ? 'opacity-50 grayscale' : ''}`}
+                  className={`relative w-full h-[4.25rem] sm:h-20 max-sm:ring-offset-0 max-sm:focus-visible:ring-offset-0 rounded-2xl bg-white border-2 ${style.border} shadow-[0_3px_0_0] ${style.shadow} flex flex-col overflow-hidden ${card.isVisible === false ? 'opacity-50 grayscale' : ''}`}
                 >
                   <span data-part="card-art" className="flex-1 min-h-0 w-full p-1 flex items-center justify-center bg-white">
                     <img src={card.imageUrl} alt="" loading="lazy" className={`w-full h-full ${card.imageFit === 'contain' ? 'object-contain' : 'object-cover rounded-lg'}`} />
                   </span>
-                  <span data-part="card-label" className={`shrink-0 w-full py-0.5 px-[3px] sm:px-1 border-t-2 ${style.border} ${style.bg} ${style.text} text-[10px] sm:text-xs font-semibold text-center line-clamp-2 break-words hyphens-auto leading-tight`}>
+                  <span data-part="card-label" className={`shrink-0 w-full py-0.5 px-[3px] sm:px-1 border-t-2 ${style.border} ${style.bg} ${style.text} text-[10px] sm:text-xs font-semibold text-center max-sm:line-clamp-2 max-sm:break-words max-sm:hyphens-auto max-sm:leading-tight sm:truncate`}>
                     {label}
                   </span>
                 </GridCellButton>

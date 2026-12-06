@@ -216,7 +216,8 @@ describe('side column labels', () => {
     ctx = makeCtx(false);
     render(<BoardPage />);
     const railLabel = cell('rail', 0).querySelector<HTMLElement>('[data-part="card-label"]')!;
-    expect(railLabel.className).not.toMatch(/\btruncate\b/);
+    expect(railLabel.className).not.toMatch(/(^|\s)truncate(\s|$)/);
+    expect(railLabel.className).toMatch(/(^|\s)sm:truncate(\s|$)/);
     expect(railLabel.className).toMatch(/\bline-clamp-2\b/);
     expect(railLabel.className).toMatch(/\bbreak-words\b/);
     expect(railLabel.className).toMatch(/\bhyphens-auto\b/);
@@ -229,6 +230,16 @@ describe('side column labels', () => {
     const rail = cell('rail', 0).closest('nav')!;
     expect(rail.className).toMatch(/(^|\s)px-1(\s|$)/);
     expect(rail.className).toMatch(/(^|\s)sm:px-2(\s|$)/);
+  });
+
+  it('rings around side column cards fit inside the column on phones', () => {
+    ctx = makeCtx(false);
+    render(<BoardPage />);
+    const wrapper = cell('rail', 0);
+    const button = wrapper.querySelector('button')!;
+    expect(wrapper.className).toMatch(/(^|\s)max-sm:ring-offset-0(\s|$)/);
+    expect(button.className).toMatch(/(^|\s)max-sm:ring-offset-0(\s|$)/);
+    expect(button.className).toMatch(/(^|\s)max-sm:focus-visible:ring-offset-0(\s|$)/);
   });
 
   it('grid card labels are unchanged', () => {
