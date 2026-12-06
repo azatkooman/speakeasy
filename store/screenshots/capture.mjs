@@ -111,6 +111,8 @@ async function captureLocale(locale) {
     await p.click(await aria('create.menu_title'));
     await p.click(await byText(await t('modal.create.title_new')));
     await p.setFile('input[type=file][accept="image/*"]', resolve(args.photo));
+    // Show the whole photo rather than a crop, so the object is easy to recognise.
+    await p.click(await aria('a11y.fit_contain'));
     await p.click('input[type=text]');
     await p.type(PHOTO_LABEL[code]);
     // Scroll the editor back to its top so the photo shows.
