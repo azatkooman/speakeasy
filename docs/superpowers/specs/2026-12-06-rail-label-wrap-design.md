@@ -46,3 +46,17 @@ Owner approved the wrap approach.
 ## Left to the builder
 
 - Exact Tailwind classes and line height.
+
+## Builder's rulings (during the build)
+
+- Wrapping alone was not enough: the label had only 35 px of room, so even single
+  words ("нравится", "terminado") broke mid-word and three-word phrases still clipped.
+- Ruling: on phones the side column's own side padding goes from 8 px to 4 px
+  (`px-1 sm:px-2`), so each side column card is 8 px wider. It stays in the same
+  place and order, and the column width (64 px) and the grid are unchanged. This
+  bends the "no size change" anti-goal for width only; cost if wrong: put `p-2` back.
+- Label side padding 3 px on phones, with `hyphens-auto`. `<html lang>` now follows
+  the app language (`utils/useDocumentLang.ts`), so hyphenation (and screen readers)
+  use the right language.
+- Result at 412 px: every starter word in all 5 languages fits in at most 2 lines;
+  longer custom labels end with "…" after 2 lines; the picture stays 33 px tall.

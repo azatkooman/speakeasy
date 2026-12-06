@@ -448,7 +448,7 @@ export const BoardPage: React.FC = () => {
         <nav
           ref={railRef}
           aria-label={t('modal.create.core')}
-          className="shrink-0 w-16 sm:w-28 bg-white/70 border-r border-slate-200 overflow-y-auto no-scrollbar p-2 flex flex-col gap-2"
+          className="shrink-0 w-16 sm:w-28 bg-white/70 border-r border-slate-200 overflow-y-auto no-scrollbar py-2 px-1 sm:px-2 flex flex-col gap-2"
           style={{ paddingBottom: isEditMode ? 'calc(10rem + var(--sa-bottom))' : 'calc(1rem + var(--sa-bottom))' }}
         >
           {coreItems.map((card, railIdx) => {
@@ -473,7 +473,7 @@ export const BoardPage: React.FC = () => {
                   <span data-part="card-art" className="flex-1 min-h-0 w-full p-1 flex items-center justify-center bg-white">
                     <img src={card.imageUrl} alt="" loading="lazy" className={`w-full h-full ${card.imageFit === 'contain' ? 'object-contain' : 'object-cover rounded-lg'}`} />
                   </span>
-                  <span data-part="card-label" className={`shrink-0 w-full py-0.5 px-1 border-t-2 ${style.border} ${style.bg} ${style.text} text-[10px] sm:text-xs font-semibold text-center truncate`}>
+                  <span data-part="card-label" className={`shrink-0 w-full py-0.5 px-[3px] sm:px-1 border-t-2 ${style.border} ${style.bg} ${style.text} text-[10px] sm:text-xs font-semibold text-center line-clamp-2 break-words hyphens-auto leading-tight`}>
                     {label}
                   </span>
                 </GridCellButton>

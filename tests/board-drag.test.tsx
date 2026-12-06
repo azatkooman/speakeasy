@@ -208,3 +208,33 @@ describe('BoardPage drag to reorder', () => {
     expect(cell('grid', 0).className).not.toContain('opacity-40');
   });
 });
+
+describe('side column labels', () => {
+  afterEach(() => { cleanup(); });
+
+  it('rail labels wrap instead of truncating', () => {
+    ctx = makeCtx(false);
+    render(<BoardPage />);
+    const railLabel = cell('rail', 0).querySelector<HTMLElement>('[data-part="card-label"]')!;
+    expect(railLabel.className).not.toMatch(/\btruncate\b/);
+    expect(railLabel.className).toMatch(/\bline-clamp-2\b/);
+    expect(railLabel.className).toMatch(/\bbreak-words\b/);
+    expect(railLabel.className).toMatch(/\bhyphens-auto\b/);
+    expect(railLabel.className).toMatch(/(^|\s)px-\[3px\](\s|$)/);
+  });
+
+  it('the side column has less side padding on phones', () => {
+    ctx = makeCtx(false);
+    render(<BoardPage />);
+    const rail = cell('rail', 0).closest('nav')!;
+    expect(rail.className).toMatch(/(^|\s)px-1(\s|$)/);
+    expect(rail.className).toMatch(/(^|\s)sm:px-2(\s|$)/);
+  });
+
+  it('grid card labels are unchanged', () => {
+    ctx = makeCtx(false);
+    render(<BoardPage />);
+    const gridLabel = cell('grid', 0).querySelector<HTMLElement>('[data-part="card-label"]')!;
+    expect(gridLabel.className).not.toMatch(/\bline-clamp-2\b/);
+  });
+});

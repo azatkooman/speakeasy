@@ -22,6 +22,7 @@ import { planGridMove, planCoreMove, placeInSlots } from '../utils/reorder.ts';
 /** Debounce for persisting settings. Range controls fire on every pixel of a drag. */
 export const SETTINGS_FLUSH_DELAY_MS = 200;
 import { detectDeviceLanguage } from '../utils/languages.ts';
+import { useDocumentLang } from '../utils/useDocumentLang.ts';
 
 /** A grid cell's occupant: a card or a folder, tagged with which. */
 type GridOccupant = (AACItem & { type: 'card' }) | (Category & { type: 'folder' });
@@ -164,6 +165,7 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isSearchActive, setIsSearchActive] = useState(false);
 
   const t = (key: TranslationKey) => getTranslation(settings.language, key);
+  useDocumentLang(settings.language);
 
   useEffect(() => {
     const initData = async () => {
