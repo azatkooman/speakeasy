@@ -14,9 +14,9 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Start a headless Chrome and return a Page.
- * @param {{ lang?: string, width?: number, height?: number, scale?: number, mobile?: boolean }} opts
+ * @param {{ lang?: string, width?: number, height?: number, scale?: number, mobile?: boolean, extraArgs?: string[] }} opts
  */
-export async function launch({ lang = 'en-US', width = 412, height = 732, scale = 3, mobile = true } = {}) {
+export async function launch({ lang = 'en-US', width = 412, height = 732, scale = 3, mobile = true, extraArgs = [] } = {}) {
   const userDataDir = mkdtempSync(join(tmpdir(), 'speakeasy-shots-chrome-'));
   const proc = spawn(CHROME, [
     '--headless=new',
@@ -31,6 +31,7 @@ export async function launch({ lang = 'en-US', width = 412, height = 732, scale 
     '--use-fake-ui-for-media-stream',
     '--use-fake-device-for-media-stream',
     `--window-size=${width},${height}`,
+    ...extraArgs,
     'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
 

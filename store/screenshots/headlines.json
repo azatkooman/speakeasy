@@ -1,0 +1,47 @@
+{
+  "en-US": {
+    "01-board": "Tap a picture, hear the word",
+    "02-sentence": "Build whole sentences",
+    "03-rail": "Key words always in reach",
+    "04-own-photo": "Add your own photos",
+    "05-own-voice": "Record your own voice",
+    "06-drag": "Arrange the board your way",
+    "07-languages": "Speaks 5 languages"
+  },
+  "ru-RU": {
+    "01-board": "Нажмите на картинку, услышьте слово",
+    "02-sentence": "Собирайте целые фразы",
+    "03-rail": "Главные слова всегда под рукой",
+    "04-own-photo": "Добавляйте свои фотографии",
+    "05-own-voice": "Записывайте свой голос",
+    "06-drag": "Расставляйте карточки по-своему",
+    "07-languages": "Говорит на 5 языках"
+  },
+  "fr-FR": {
+    "01-board": "Touchez une image, entendez le mot",
+    "02-sentence": "Construisez des phrases entières",
+    "03-rail": "Les mots clés toujours à portée",
+    "04-own-photo": "Ajoutez vos propres photos",
+    "05-own-voice": "Enregistrez votre propre voix",
+    "06-drag": "Organisez le tableau à votre façon",
+    "07-languages": "Parle 5 langues"
+  },
+  "es-ES": {
+    "01-board": "Toca una imagen y escucha la palabra",
+    "02-sentence": "Forma frases enteras",
+    "03-rail": "Palabras clave siempre a mano",
+    "04-own-photo": "Añade tus propias fotos",
+    "05-own-voice": "Graba tu propia voz",
+    "06-drag": "Ordena el tablero a tu manera",
+    "07-languages": "Habla 5 idiomas"
+  },
+  "de-DE": {
+    "01-board": "Bild antippen, Wort hören",
+    "02-sentence": "Ganze Sätze bilden",
+    "03-rail": "Wichtige Wörter immer griffbereit",
+    "04-own-photo": "Eigene Fotos hinzufügen",
+    "05-own-voice": "Die eigene Stimme aufnehmen",
+    "06-drag": "Die Tafel selbst ordnen",
+    "07-languages": "Spricht 5 Sprachen"
+  }
+}
