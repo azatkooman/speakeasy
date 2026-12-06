@@ -14,6 +14,8 @@ import { headlineProblem } from './fit.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LOCALES = { 'en-US': 'en', 'ru-RU': 'ru', 'fr-FR': 'fr', 'es-ES': 'es', 'de-DE': 'de' };
 const HEADLINES = JSON.parse(readFileSync(join(HERE, 'headlines.json'), 'utf8'));
+const FEATURE = JSON.parse(readFileSync(join(HERE, 'feature.json'), 'utf8'));
+const ICON = join(HERE, '..', '..', 'public', 'icons', 'icon-512.webp');
 // Screens that show ARASAAC symbols carry the licence credit.
 const WITH_SYMBOLS = new Set(['01-board', '02-sentence', '03-rail', '06-drag']);
 
@@ -56,6 +58,27 @@ try {
       renameSync(`${target}.tmp`, target);
       console.log(`  ${locale}/${name} (headline ${fit.size}px, ${fit.lines} line${fit.lines > 1 ? 's' : ''})`);
     }
+  }
+  // Feature graphic: 1024 x 500, one per locale, from the food board capture.
+  await page.send('Emulation.setDeviceMetricsOverride', { width: 1024, height: 500, deviceScaleFactor: 1, mobile: false });
+  for (const locale of args.locale ? [args.locale] : Object.keys(LOCALES)) {
+    const raw = join(resolve(args.in), locale, 'raw', '01-board.png');
+    if (!existsSync(raw)) throw new Error(`Missing capture: ${raw}`);
+    const url = new URL(pathToFileURL(join(HERE, 'feature.html')));
+    url.searchParams.set('img', pathToFileURL(raw).href);
+    url.searchParams.set('icon', pathToFileURL(ICON).href);
+    url.searchParams.set('tagline', FEATURE[locale].tagline);
+    url.searchParams.set('sub', FEATURE[locale].sub);
+    url.searchParams.set('lang', LOCALES[locale]);
+    await page.goto(url.href);
+    await page.waitFor('document.body.dataset.ready === "1"');
+    const fit = await page.eval('({ size: +document.body.dataset.size, lines: +document.body.dataset.lines, overflow: document.body.dataset.overflow === "true" })');
+    const problem = headlineProblem(fit);
+    if (problem) { problems.push(`${locale}/feature-graphic: ${problem}`); continue; }
+    const target = join(resolve(args.out), locale, 'feature-graphic.png');
+    await page.screenshot(`${target}.tmp`);
+    renameSync(`${target}.tmp`, target);
+    console.log(`  ${locale}/feature-graphic`);
   }
 } finally {
   await page.close();
