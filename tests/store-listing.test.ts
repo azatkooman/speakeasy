@@ -14,15 +14,35 @@ const SEARCH_TERM: Record<string, string> = {
   'de-DE': 'Unterstützte Kommunikation',
 };
 
-const BANNED = ['—', '100%', 'best', '#1', 'clinically', 'free download'];
-const LOCAL_BEST: Record<string, string> = {
-  'ru-RU': 'лучш',
-  'fr-FR': 'meilleur',
-  'es-ES': 'mejor',
-  'de-DE': 'beste',
+// Whole words, any case, so German "besteht" or Spanish "mejorar" are not caught.
+export const BANNED: RegExp[] = [/\u2014/, /100\s?%/, /\bbest\b/i, /#1\b/, /clinically/i, /free download/i];
+const LOCAL_BEST: Record<string, RegExp> = {
+  'ru-RU': /лучш/i,
+  'fr-FR': /\bmeilleure?s?\b/i,
+  'es-ES': /\bmejor(es)?\b/i,
+  'de-DE': /(^|[^\p{L}])beste[nrs]?(?![\p{L}])/iu,
+};
+
+// The offline line must say that speech needs a voice installed on the phone.
+const OFFLINE_WORDS: Record<string, { internet: RegExp; voice: RegExp }> = {
+  'en-US': { internet: /internet/i, voice: /voice/i },
+  'ru-RU': { internet: /интернет/i, voice: /голос/i },
+  'fr-FR': { internet: /internet/i, voice: /voix/i },
+  'es-ES': { internet: /internet/i, voice: /voz/i },
+  'de-DE': { internet: /internet/i, voice: /stimme/i },
 };
 
 const firstSentence = (text: string) => text.trim().split(/(?<=[.!?])\s/)[0];
+
+describe('banned words', () => {
+  it('catches any case, whole words only', () => {
+    expect('The Best app').toMatch(BANNED[2]);
+    expect('Free Download now').toMatch(BANNED[5]);
+    expect('bestimmt').not.toMatch(BANNED[2]);
+    expect('Das besteht').not.toMatch(LOCAL_BEST['de-DE']);
+    expect('Die beste App').toMatch(LOCAL_BEST['de-DE']);
+  });
+});
 
 describe('parseListing', () => {
   it('counts characters, not bytes', () => {
@@ -64,6 +84,13 @@ for (const locale of Object.keys(SEARCH_TERM)) {
 
     it('no emoji in name or short', () => {
       expect(`${listing.name}${listing.short}`).not.toMatch(/\p{Extended_Pictographic}/u);
+    });
+
+    it('offline claim mentions the voice', () => {
+      const { internet, voice } = OFFLINE_WORDS[locale];
+      const line = listing.full.split('\n').find((l) => internet.test(l));
+      expect(line, 'a line about internet').toBeTruthy();
+      expect(line).toMatch(voice);
     });
 
     it('credits ARASAAC', () => {

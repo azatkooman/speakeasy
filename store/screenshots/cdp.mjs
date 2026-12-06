@@ -34,8 +34,20 @@ export async function launch({ lang = 'en-US', width = 412, height = 732, scale 
     ...extraArgs,
     'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
+  proc.on('error', () => {}); // a missing binary surfaces as the exit below
 
-  const browserWs = await new Promise((resolve, reject) => {
+  // Kill Chrome and remove its profile. Best effort: a cleanup error must
+  // never hide the error that caused it.
+  const shutdown = async () => {
+    try { proc.kill('SIGKILL'); } catch { /* already gone */ }
+    await sleep(300);
+    try { rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* left for the OS */ }
+  };
+
+  let browserWs;
+  let ws;
+  try {
+  browserWs = await new Promise((resolve, reject) => {
     let buf = '';
     const timer = setTimeout(() => reject(new Error('Chrome did not start')), 15000);
     proc.stderr.on('data', (d) => {
@@ -49,8 +61,13 @@ export async function launch({ lang = 'en-US', width = 412, height = 732, scale 
   const port = new URL(browserWs).port;
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const pageTarget = targets.find((t) => t.type === 'page');
-  const ws = new WebSocket(pageTarget.webSocketDebuggerUrl);
+  if (!pageTarget) throw new Error('Chrome started without a page');
+  ws = new WebSocket(pageTarget.webSocketDebuggerUrl);
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+  } catch (err) {
+    await shutdown();
+    throw err;
+  }
 
   let nextId = 1;
   const pending = new Map();
@@ -76,6 +93,7 @@ export async function launch({ lang = 'en-US', width = 412, height = 732, scale 
     ws.send(JSON.stringify({ id, method, params }));
   });
 
+  try {
   // Grant the microphone up front so the card recorder works without a prompt.
   {
     const bws = new WebSocket(browserWs);
@@ -93,6 +111,11 @@ export async function launch({ lang = 'en-US', width = 412, height = 732, scale 
   await send('DOM.enable');
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile });
   await send('Emulation.setLocaleOverride', { locale: lang }).catch(() => {});
+  } catch (err) {
+    try { ws.close(); } catch { /* already closed */ }
+    await shutdown();
+    throw err;
+  }
 
   const evalJs = async (expression) => {
     const res = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
@@ -183,9 +206,7 @@ export async function launch({ lang = 'en-US', width = 412, height = 732, scale 
     },
     async close() {
       try { ws.close(); } catch { /* already closed */ }
-      proc.kill('SIGKILL');
-      await sleep(300);
-      rmSync(userDataDir, { recursive: true, force: true });
+      await shutdown();
     },
   };
   return page;

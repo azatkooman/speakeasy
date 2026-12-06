@@ -32,7 +32,7 @@ Privée et sans publicité
 • Pas de publicité, pas d'achats intégrés.
 • Pas de suivi, pas de compte à créer.
 • Les photos et les enregistrements restent sur votre appareil.
-• Fonctionne sans internet. Seule la recherche de pictogrammes, quand vous créez une carte, demande une connexion.
+• Fonctionne sans internet, si le téléphone a une voix pour votre langue. Seule la recherche de pictogrammes, quand vous créez une carte, demande une connexion.
 
 Pour qui ?
 SpeakEasy AAC peut aider les personnes avec :

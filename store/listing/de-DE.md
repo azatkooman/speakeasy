@@ -32,7 +32,7 @@ Privat und ohne Werbung
 • Keine Werbung und keine In-App-Käufe.
 • Kein Tracking und kein Konto nötig.
 • Fotos und Aufnahmen bleiben auf Ihrem Gerät.
-• Funktioniert ohne Internet. Nur die Symbolsuche beim Erstellen einer neuen Karte braucht eine Verbindung.
+• Funktioniert ohne Internet, wenn auf dem Handy eine Stimme für Ihre Sprache installiert ist. Nur die Symbolsuche beim Erstellen einer neuen Karte braucht eine Verbindung.
 
 Für wen ist die App?
 SpeakEasy AAC kann Menschen helfen mit:

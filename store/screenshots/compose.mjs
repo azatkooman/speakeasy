@@ -4,11 +4,12 @@
 //   node store/screenshots/compose.mjs --in <capture dir> --out <dir> [--locale de-DE]
 //
 // Reads <in>/<locale>/raw/<name>.png, writes <out>/<locale>/<name>.png.
-import { mkdirSync, readFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, existsSync, renameSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { launch } from './cdp.mjs';
+import { headlineProblem } from './fit.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LOCALES = { 'en-US': 'en', 'ru-RU': 'ru', 'fr-FR': 'fr', 'es-ES': 'es', 'de-DE': 'de' };
@@ -43,9 +44,16 @@ try {
       url.searchParams.set('credit', WITH_SYMBOLS.has(name) ? '1' : '0');
       await page.goto(url.href);
       await page.waitFor('document.body.dataset.ready === "1"');
-      const fit = await page.eval('({ size: +document.body.dataset.size, lines: +document.body.dataset.lines })');
-      if (fit.lines > 2) problems.push(`${locale}/${name}: headline needs ${fit.lines} lines`);
-      await page.screenshot(join(outDir, `${name}.png`));
+      const fit = await page.eval('({ size: +document.body.dataset.size, lines: +document.body.dataset.lines, overflow: document.body.dataset.overflow === "true" })');
+      const problem = headlineProblem(fit);
+      if (problem) {
+        // Leave any earlier good image in place rather than overwrite it.
+        problems.push(`${locale}/${name}: ${problem}`);
+        continue;
+      }
+      const target = join(outDir, `${name}.png`);
+      await page.screenshot(`${target}.tmp`);
+      renameSync(`${target}.tmp`, target);
       console.log(`  ${locale}/${name} (headline ${fit.size}px, ${fit.lines} line${fit.lines > 1 ? 's' : ''})`);
     }
   }

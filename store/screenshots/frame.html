@@ -109,6 +109,7 @@
     document.body.dataset.ready = '1';
     document.body.dataset.size = String(size);
     document.body.dataset.lines = String(lines());
+    document.body.dataset.overflow = String(h1.scrollWidth > box.clientWidth || h1.getBoundingClientRect().height > box.clientHeight);
   }
   fit();
 </script>

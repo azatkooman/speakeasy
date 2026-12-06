@@ -32,7 +32,7 @@ Privada y sin anuncios
 • Sin anuncios y sin compras dentro de la app.
 • Sin rastreo y sin crear una cuenta.
 • Las fotos y grabaciones se quedan en tu dispositivo.
-• Funciona sin internet. Solo la búsqueda de pictogramas, al crear una tarjeta nueva, necesita conexión.
+• Funciona sin internet si el móvil tiene una voz para tu idioma. Solo la búsqueda de pictogramas, al crear una tarjeta nueva, necesita conexión.
 
 Para quién es
 SpeakEasy AAC puede ayudar a personas con:

@@ -32,7 +32,7 @@ Private and free of ads
 • No ads and no in-app purchases.
 • No tracking and no account.
 • Photos and recordings stay on your device.
-• Works without internet. Only the symbol search, while you make a new card, needs a connection.
+• Works without internet, as long as the phone has a voice for your language. Only the symbol search, while you make a new card, needs a connection.
 
 Who it is for
 SpeakEasy AAC can help people with:
