@@ -192,6 +192,8 @@ export interface SearchHit {
   label: string;
   imageUrl?: string;
   isCore: boolean;
+  /** A side-column card on a board whose side column is hidden. */
+  railHidden?: boolean;
   path: string[];
   openFolderId: string;
 }

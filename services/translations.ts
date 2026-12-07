@@ -56,6 +56,7 @@ export type TranslationKey =
   | 'mode.keep_pressing'
   | 'search.placeholder'
   | 'search.no_results'
+  | 'search.rail_hidden'
   | 'strip.tap_instruction'
   | 'strip.clear'
   | 'strip.history'
@@ -327,6 +328,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'mode.keep_pressing': 'Keep pressing',
     'search.placeholder': 'Search cards...',
     'search.no_results': 'No cards found for',
+    'search.rail_hidden': 'Side column (hidden)',
     'strip.tap_instruction': 'Tap cards to speak',
     'strip.clear': 'Clear All',
     'strip.history': 'Recent Sentences',
@@ -606,6 +608,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'mode.keep_pressing': 'Держите еще',
     'search.placeholder': 'Поиск карточек...',
     'search.no_results': 'Ничего не найдено:',
+    'search.rail_hidden': 'Боковая колонка (скрыта)',
     'strip.tap_instruction': 'Нажмите, чтобы сказать',
     'strip.clear': 'Очистить',
     'strip.history': 'История',
@@ -885,6 +888,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'mode.keep_pressing': 'Continuez à appuyer',
     'search.placeholder': 'Rechercher des cartes...',
     'search.no_results': 'Aucune carte trouvée pour',
+    'search.rail_hidden': 'Colonne latérale (masquée)',
     'strip.tap_instruction': 'Touchez les cartes pour parler',
     'strip.clear': 'Tout Effacer',
     'strip.history': 'Phrases Récentes',
@@ -1164,6 +1168,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'mode.keep_pressing': 'Sigue presionando',
     'search.placeholder': 'Buscar tarjetas...',
     'search.no_results': 'Sin resultados para',
+    'search.rail_hidden': 'Columna lateral (oculta)',
     'strip.tap_instruction': 'Toca para hablar',
     'strip.clear': 'Borrar Todo',
     'strip.history': 'Historial',
@@ -1443,6 +1448,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'mode.keep_pressing': 'Weiter drücken',
     'search.placeholder': 'Karten suchen...',
     'search.no_results': 'Keine Karten gefunden für',
+    'search.rail_hidden': 'Seitenleiste (ausgeblendet)',
     'strip.tap_instruction': 'Karten antippen, um zu sprechen',
     'strip.clear': 'Alles löschen',
     'strip.history': 'Letzte Sätze',

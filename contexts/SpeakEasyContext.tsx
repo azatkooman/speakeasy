@@ -23,7 +23,7 @@ import { planGridMove, planCoreMove, placeInSlots } from '../utils/reorder.ts';
 export const SETTINGS_FLUSH_DELAY_MS = 200;
 import { detectDeviceLanguage } from '../utils/languages.ts';
 import { useDocumentLang } from '../utils/useDocumentLang.ts';
-import { isRailShown } from '../utils/rail.ts';
+import { isRailShown, nextRailSlot } from '../utils/rail.ts';
 
 /** A grid cell's occupant: a card or a folder, tagged with which. */
 type GridOccupant = (AACItem & { type: 'card' }) | (Category & { type: 'folder' });
@@ -441,6 +441,7 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               // A core card sits on the rail in every folder, so it has no
               // single home to jump to.
               isCore: i.isCore === true,
+              railHidden: i.isCore === true && !railShown,
               path: i.isCore ? [] : pathTo(i.category),
               openFolderId: i.isCore ? ROOT_FOLDER : (i.category || ROOT_FOLDER),
           }));
@@ -459,7 +460,7 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       // Folders first: finding the container is usually what the parent wants,
       // and it is the shorter list.
       return [...folders, ...cards];
-  }, [isSearchActive, searchQuery, library, categories, currentBoardId, isEditMode, settings.language]);
+  }, [isSearchActive, searchQuery, library, categories, currentBoardId, isEditMode, settings.language, railShown]);
 
   // Wrapper to update settings both in state and in the active profile
   /*
@@ -839,9 +840,7 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
              * the bottom of the rail is also the predictable place for it.
              */
             if (!old.isCore && updated.isCore === true) {
-                updated.slot = coreItems.length
-                    ? Math.max(...coreItems.map(i => i.slot ?? 0)) + 1
-                    : 0;
+                updated.slot = nextRailSlot(library, currentBoardId);
             }
 
             await saveItem(updated);

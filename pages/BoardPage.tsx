@@ -787,6 +787,17 @@ export const BoardPage: React.FC = () => {
         results={searchResults}
         onClose={() => { setIsSearchActive(false); setSearchQuery(''); }}
         onJump={(hit) => {
+            // A word in a hidden side column has no place on screen to point
+            // at. Open its editor instead, where "Always on screen" can be
+            // turned off to bring it into the grid.
+            const hiddenCard = hit.railHidden ? library.find(i => i.id === hit.id) : undefined;
+            if (hiddenCard) {
+                setEditingItem(hiddenCard);
+                setIsCreateModalOpen(true);
+                setIsSearchActive(false);
+                setSearchQuery('');
+                return;
+            }
             navigateToFolder(hit.openFolderId);
             // A folder hit opens the folder itself, so there is nothing inside
             // it to point at; a card hit lands next to two dozen siblings.

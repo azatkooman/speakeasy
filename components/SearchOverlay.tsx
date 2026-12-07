@@ -125,7 +125,8 @@ const SearchOverlay: React.FC<SearchOverlayProps> = ({
                       {hit.isCore ? (
                         <>
                           <Anchor size={12} className="shrink-0" />
-                          <span className="truncate">{t('modal.create.core')}</span>
+                          {/* A hidden side column must not be described as "always on screen". */}
+                          <span className="truncate">{t(hit.railHidden ? 'search.rail_hidden' : 'modal.create.core')}</span>
                         </>
                       ) : (
                         <>
