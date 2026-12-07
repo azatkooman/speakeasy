@@ -64,6 +64,7 @@ export type TranslationKey =
   | 'strip.remove_item'
   | 'modal.create.core'
   | 'modal.create.core_desc'
+  | 'modal.create.core_hidden'
   | 'modal.settings.grid_board'
   | 'modal.settings.show_rail'
   | 'modal.settings.show_rail_desc'
@@ -334,6 +335,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'strip.remove_item': 'Remove',
     'modal.create.core': 'Always on screen',
     'modal.create.core_desc': 'Stays visible in every folder',
+    'modal.create.core_hidden': 'The side column is hidden on this board. Turn it on in Settings.',
     'modal.settings.grid_board': 'Applies to this board',
     'modal.settings.show_rail': 'Show side column',
     'modal.settings.show_rail_desc': 'Hide it for more room and bigger cards',
@@ -612,6 +614,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'strip.remove_item': 'Убрать',
     'modal.create.core': 'Всегда на экране',
     'modal.create.core_desc': 'Видно в любой папке',
+    'modal.create.core_hidden': 'Боковая колонка скрыта на этой доске. Включите её в настройках.',
     'modal.settings.grid_board': 'Применяется к этой доске',
     'modal.settings.show_rail': 'Показывать боковую колонку',
     'modal.settings.show_rail_desc': 'Скройте её, чтобы карточки были крупнее',
@@ -890,6 +893,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'strip.remove_item': 'Retirer',
     'modal.create.core': 'Toujours visible',
     'modal.create.core_desc': 'Reste affiché dans chaque dossier',
+    'modal.create.core_hidden': 'La colonne latérale est masquée sur ce tableau. Activez-la dans les réglages.',
     'modal.settings.grid_board': 'Concerne ce tableau',
     'modal.settings.show_rail': 'Afficher la colonne latérale',
     'modal.settings.show_rail_desc': 'Masquez-la pour des cartes plus grandes',
@@ -1168,6 +1172,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'strip.remove_item': 'Quitar',
     'modal.create.core': 'Siempre visible',
     'modal.create.core_desc': 'Se mantiene en todas las carpetas',
+    'modal.create.core_hidden': 'La columna lateral está oculta en este tablero. Actívala en Ajustes.',
     'modal.settings.grid_board': 'Se aplica a este tablero',
     'modal.settings.show_rail': 'Mostrar la columna lateral',
     'modal.settings.show_rail_desc': 'Ocúltala para tener tarjetas más grandes',
@@ -1446,6 +1451,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'strip.remove_item': 'Entfernen',
     'modal.create.core': 'Immer sichtbar',
     'modal.create.core_desc': 'Bleibt in jedem Ordner sichtbar',
+    'modal.create.core_hidden': 'Die Seitenleiste ist auf dieser Tafel ausgeblendet. Sie lässt sich in den Einstellungen einschalten.',
     'modal.settings.grid_board': 'Gilt für diese Tafel',
     'modal.settings.show_rail': 'Seitenleiste anzeigen',
     'modal.settings.show_rail_desc': 'Ausblenden für mehr Platz und größere Karten',

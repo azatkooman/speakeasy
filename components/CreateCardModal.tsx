@@ -17,6 +17,8 @@ interface CreateCardModalProps {
   language: AppLanguage;
   currentFolderName?: string;
   defaultColorTheme?: ColorTheme;
+  /** False when the current board hides its side column. Defaults to shown. */
+  railShown?: boolean;
   voiceRate: number;
   voicePitch: number;
   /** BCP 47 override, so the preview speaks with the same voice the board will. */
@@ -37,7 +39,7 @@ const THEMES: { theme: ColorTheme; bg: string; border: string; labelKey: Transla
   { theme: 'slate', bg: 'bg-slate-100', border: 'border-slate-400', labelKey: 'fitzgerald.misc', descKey: 'fitzgerald.misc_desc' },
 ];
 
-const CreateCardModal: React.FC<CreateCardModalProps> = ({ isOpen, onClose, onSave, editItem, t, language, currentFolderName, defaultColorTheme, voiceRate, voicePitch, speechVoiceLang }) => {
+const CreateCardModal: React.FC<CreateCardModalProps> = ({ isOpen, onClose, onSave, editItem, t, language, currentFolderName, defaultColorTheme, voiceRate, voicePitch, speechVoiceLang, railShown = true }) => {
   const [label, setLabel] = useState('');
   const [isLabelManuallyEdited, setIsLabelManuallyEdited] = useState(false);
   
@@ -580,6 +582,11 @@ const CreateCardModal: React.FC<CreateCardModalProps> = ({ isOpen, onClose, onSa
                     </div>
                     <button type="button" role="switch" aria-checked={isCore} aria-label={t('modal.create.core')} onClick={() => setIsCore(!isCore)} className={`relative w-12 h-7 rounded-full transition-colors duration-200 ${isCore ? 'bg-primary' : 'bg-slate-300'}`}><div className={`absolute top-1 left-1 bg-white w-5 h-5 rounded-full shadow-sm transition-transform duration-200 ${isCore ? 'translate-x-5' : 'translate-x-0'}`} /></button>
                </div>
+               {/* A card pinned here lives only in the side column. When the column
+                   is hidden on this board the card would seem to vanish, so say why. */}
+               {!railShown && (
+                   <p className="-mt-1 px-1 text-xs font-medium text-amber-700">{t('modal.create.core_hidden')}</p>
+               )}
 
                <div className="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-100">
                     <div className="flex items-center gap-3">
