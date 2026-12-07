@@ -31,7 +31,7 @@ describe('searching for a word in a hidden side column', () => {
 
   it('says the word is in the hidden side column', () => {
     overlay(true);
-    expect(screen.queryAllByText('search.rail_hidden', { ignore: false } as any).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('search.rail_hidden').length).toBeGreaterThan(0);
     expect(screen.queryByText('modal.create.core')).toBeNull();
   });
 
@@ -43,7 +43,7 @@ describe('searching for a word in a hidden side column', () => {
 
   it('opens the card editor, so a parent can take the word out of the side column', () => {
     render(<BoardPage />);
-    fireEvent.click(screen.getAllByText('juice', { ignore: false } as any).find(e => e.closest('button'))!.closest('button')!);
+    fireEvent.click(screen.getAllByText('juice').find(e => e.closest('button'))!.closest('button')!);
     expect(screen.queryAllByText('modal.create.core_hidden').length).toBeGreaterThan(0);
   });
 });

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import React from 'react';
 import { render, fireEvent, cleanup, screen } from '@testing-library/react';
 import SettingsModal from '../components/SettingsModal';
+import type { AppSettings } from '../types';
 
 // Anything SettingsModal reads from the app context is a no-op here.
 vi.mock('../contexts/SpeakEasyContext.tsx', () => ({
@@ -10,7 +11,7 @@ vi.mock('../contexts/SpeakEasyContext.tsx', () => ({
     { get: (o, k: string) => (k in o ? o[k] : (o[k] = vi.fn())) }),
 }));
 
-const settings = { language: 'en', voiceRate: 1, voicePitch: 1, gridColumns: 'medium', maxSentenceLength: 0, autoClearSentence: false } as any;
+const settings = { language: 'en', voiceRate: 1, voicePitch: 1, gridColumns: 'medium', maxSentenceLength: 0, autoClearSentence: false } as unknown as AppSettings;
 
 const open = (railShown: boolean, onUpdateShowRail = vi.fn()) =>
   render(
