@@ -23,6 +23,13 @@ export interface Board {
    */
   gridRows: number;
   gridCols: number;
+  /**
+   * Show the side column (core-word rail) on this board. Missing means shown,
+   * so boards saved before the setting existed look the same. Hiding it only
+   * hides it: the side cards keep their isCore flag and slot, so turning it
+   * back on puts every word where it was.
+   */
+  showRail?: boolean;
 }
 
 export interface Category {

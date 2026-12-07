@@ -23,6 +23,7 @@ import { planGridMove, planCoreMove, placeInSlots } from '../utils/reorder.ts';
 export const SETTINGS_FLUSH_DELAY_MS = 200;
 import { detectDeviceLanguage } from '../utils/languages.ts';
 import { useDocumentLang } from '../utils/useDocumentLang.ts';
+import { isRailShown } from '../utils/rail.ts';
 
 /** A grid cell's occupant: a card or a folder, tagged with which. */
 type GridOccupant = (AACItem & { type: 'card' }) | (Category & { type: 'folder' });
@@ -73,6 +74,10 @@ interface SpeakEasyContextType {
   
   createBoard: (label: string) => Promise<void>;
   setBoardGridSize: (size: GridSize) => Promise<void>;
+  /** Whether the current board shows its side column. */
+  railShown: boolean;
+  /** Shows or hides the side column on the current board. */
+  setBoardShowRail: (show: boolean) => Promise<void>;
   updateBoard: (b: Board) => Promise<void>;
   removeBoard: (id: string) => Promise<void>;
   
@@ -341,11 +346,15 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
   /** Core items are board-scoped and stay on screen in every folder. */
+  const railShown = isRailShown(currentBoard);
   const coreItems = useMemo(() => {
+      // A hidden side column hides in both modes. The cards are not touched,
+      // so showing it again brings every word back in the same place.
+      if (!railShown) return [];
       return library
           .filter(i => i.boardId === currentBoardId && i.isCore && (isEditMode || i.isVisible !== false))
           .sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
-  }, [library, currentBoardId, isEditMode]);
+  }, [library, currentBoardId, isEditMode, railShown]);
 
   /**
    * Fixed-length array of grid cells, one per slot. A cell is null when nothing
@@ -770,6 +779,13 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           await reloadCurrentData();
       }
       await handleSetSettings({ ...settings, gridColumns: size });
+  };
+
+  const setBoardShowRail = async (show: boolean) => {
+      const board = boards.find(b => b.id === currentBoardId);
+      if (!board) return;
+      await saveBoard({ ...board, showRail: show });
+      await reloadCurrentData();
   };
 
   const removeBoard = async (id: string) => {
@@ -1327,7 +1343,7 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setSettings: handleSetSettings, 
       setEditMode: setIsEditMode, setSearchQuery, setIsSearchActive,
       switchProfile, switchBoard, navigateToFolder, navigateBackFolder, navigateBackBoard,
-      createProfile, updateProfile, removeProfile, createBoard, updateBoard, removeBoard, setBoardGridSize,
+      createProfile, updateProfile, removeProfile, createBoard, updateBoard, removeBoard, setBoardGridSize, railShown, setBoardShowRail,
       saveCard, saveFolderObj, saveLinkBoard, deleteCard, deleteFolderObj, reorderCore, moveGridItemToSlot, moveCoreItemToIndex, addStarterVocabulary, exportCurrentProfile, importProfileFile, reorderGrid, moveItemToFolder,
       selectItem, addTypedWord, vocabulary, previewItemId, addToSentence, removeFromSentence, removeLastFromSentence, clearSentence, playSentence, setSentenceFromHistory
   };

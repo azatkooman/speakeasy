@@ -41,7 +41,7 @@ const seed = async (s: typeof import('../services/storage')) => {
   } as any);
 
   await s.saveBoard({ id: 'b1', profileId: 'p1', label: 'Home', createdAt: 10, gridRows: 4, gridCols: 6 } as any);
-  await s.saveBoard({ id: 'b2', profileId: 'p1', label: 'School', createdAt: 11, gridRows: 5, gridCols: 8 } as any);
+  await s.saveBoard({ id: 'b2', profileId: 'p1', label: 'School', createdAt: 11, gridRows: 5, gridCols: 8, showRail: false } as any);
 
   await s.saveCategory({ id: 'c1', profileId: 'p1', boardId: 'b1', label: 'Food', colorTheme: 'orange', parentId: 'root', slot: 2, icon: PHOTO } as any);
   await s.saveCategory({ id: 'c2', profileId: 'p1', boardId: 'b1', label: 'Fruit', colorTheme: 'orange', parentId: 'c1', slot: 5 } as any);
@@ -134,6 +134,13 @@ describe('round trip', () => {
     expect(slotOf('teacher')).toBe(0);
     expect(cats.find(c => c.label === 'Food')?.slot).toBe(2);
     expect(cats.find(c => c.label === 'Fruit')?.slot).toBe(5);
+  });
+
+  it('keeps a board whose side column is hidden hidden', async () => {
+    const { storage, result } = await roundTrip();
+    const boards = await storage.getAllBoards(result.profileId);
+    expect(boards.find(b => b.label === 'School')?.showRail).toBe(false);
+    expect(boards.find(b => b.label === 'Home')?.showRail).toBeUndefined();
   });
 
   it('keeps the per-card details a child depends on', async () => {
