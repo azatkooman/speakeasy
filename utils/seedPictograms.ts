@@ -66,6 +66,11 @@ const CORRECTED_SEED_SYMBOL: Record<string, string> = {
   // room (kitchen / кухня / cuisine / cocina / Küche), and a German-speaking
   // user noticed. 33070 is the room: cupboards, sink, oven and fridge.
   '/pictograms/10752.png': '/pictograms/33070.png',
+  // The automatic search matched "soon" inside "bassoon", so the card showed a
+  // musical instrument (ARASAAC 33044). 22633 is "a moment, a while": a clock
+  // with a short stretch of time marked, which is what soon / скоро / bientôt /
+  // pronto / bald all mean.
+  '/pictograms/33044.png': '/pictograms/22633.png',
 };
 
 /** True for an app-bundled asset path, which must not be rewritten as a native file URL. */

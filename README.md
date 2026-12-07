@@ -154,7 +154,7 @@ utils/        starterVocabulary.ts, keyboardLayouts.ts, useScanner.ts, useSelect
               useRenderedCols.ts, history.ts, languages.ts, seedPictograms.ts, icons.ts
 tests/        16 suites, 118 tests
 scripts/      fetch-pictograms.mjs, build-review-sheet.mjs
-public/       93 bundled ARASAAC pictograms, manifest, icons
+public/       94 bundled ARASAAC pictograms, manifest, icons
 android/      Capacitor Android project
 ```
 

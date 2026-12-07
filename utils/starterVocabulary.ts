@@ -173,7 +173,7 @@ export const FOLDER_VOCAB: Record<string, VocabEntry[]> = {
     e('morning', 25704, 'morning',  'утро',     'matin',       'por la mañana', 'morgens'),
     e('night', 26997, 'night',    'ночь',     'nuit',        'noche', 'Nacht'),
     e('wait', 36914, 'wait',     'ждать',    'attendre',    'esperar', 'warten'),
-    e('soon', 33044, 'soon',     'скоро',    'bientôt',     'pronto', 'bald'),
+    e('soon', 22633, 'soon',     'скоро',    'bientôt',     'pronto', 'bald'),
     e('before', 32745, 'before',   'до',       'avant',       'antes', 'vorher'),
     e('after', 7818, 'after',    'после',    'après',       'después', 'nachher'),
   ],

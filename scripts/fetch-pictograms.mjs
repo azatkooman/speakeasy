@@ -115,6 +115,8 @@ const PICTOGRAM_OVERRIDES = {
   kitchen:   33070,   // the whole room. 10752, the search's pick, is a hob, and
                       // a German-speaking user pointed out that "Küche" is the
                       // room, not the thing you cook on.
+  soon:      22633,   // "a moment, a while": a clock with a short time marked.
+                      // The search matched "soon" inside "bassoon" (33044).
 };
 
 /**

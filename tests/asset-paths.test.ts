@@ -53,6 +53,12 @@ describe('corrected seed symbols', () => {
     expect(resolveSeedPictogram('/pictograms/10752.png')).toBe('/pictograms/33070.png');
   });
 
+  it('serves the soon card a short time on a clock, not a bassoon', () => {
+    // The automatic search matched "soon" inside "bassoon" (ARASAAC 33044).
+    // 22633 is "a moment, a while": a clock with a short stretch of time marked.
+    expect(resolveSeedPictogram('/pictograms/33044.png')).toBe('/pictograms/22633.png');
+  });
+
   it('corrects a legacy remote URL and a wrong symbol in one pass', () => {
     // Both maps have to apply, in that order, or an old install that stored the
     // remote URL keeps the wrong picture.

@@ -57,6 +57,9 @@ apart. Whatever replaces `funny` has to stay distinguishable from `happy`.
 
 **`soon` — weak evidence.** Only ru+fr agree, and en/fr/es each returned a single result,
 so there is barely any signal. Treat as unresolved rather than as a proposal.
+*Resolved (2.2.2):* the shipped 33044 was a bassoon (the English search matched "soon"
+inside "bassoon"). Now 22633, "a moment, a while": a clock with a short time marked.
+5896 was rejected because it is a child waving goodbye.
 
 **`garden` — check against `park`.** Proposed 2434 also appears in the French results for
 *parc*, so it may be a park rather than a garden. Those two cards need to stay distinct.
