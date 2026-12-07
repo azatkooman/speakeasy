@@ -65,6 +65,8 @@ export type TranslationKey =
   | 'modal.create.core'
   | 'modal.create.core_desc'
   | 'modal.settings.grid_board'
+  | 'modal.settings.show_rail'
+  | 'modal.settings.show_rail_desc'
   | 'modal.settings.return_home'
   | 'modal.settings.return_home_desc'
   | 'modal.settings.shell'
@@ -333,6 +335,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.create.core': 'Always on screen',
     'modal.create.core_desc': 'Stays visible in every folder',
     'modal.settings.grid_board': 'Applies to this board',
+    'modal.settings.show_rail': 'Show side column',
+    'modal.settings.show_rail_desc': 'Hide it for more room and bigger cards',
     'modal.settings.return_home': 'Return home after choosing',
     'modal.settings.return_home_desc': 'Go back to the main board after a word is picked',
     'modal.settings.shell': 'Appearance',
@@ -609,6 +613,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.create.core': 'Всегда на экране',
     'modal.create.core_desc': 'Видно в любой папке',
     'modal.settings.grid_board': 'Применяется к этой доске',
+    'modal.settings.show_rail': 'Показывать боковую колонку',
+    'modal.settings.show_rail_desc': 'Скройте её, чтобы карточки были крупнее',
     'modal.settings.return_home': 'Возврат на главную после выбора',
     'modal.settings.return_home_desc': 'Возвращаться на главную доску после выбора слова',
     'modal.settings.shell': 'Оформление',
@@ -885,6 +891,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.create.core': 'Toujours visible',
     'modal.create.core_desc': 'Reste affiché dans chaque dossier',
     'modal.settings.grid_board': 'Concerne ce tableau',
+    'modal.settings.show_rail': 'Afficher la colonne latérale',
+    'modal.settings.show_rail_desc': 'Masquez-la pour des cartes plus grandes',
     'modal.settings.return_home': 'Retour à l\'accueil après le choix',
     'modal.settings.return_home_desc': 'Revenir au tableau principal après le choix d\'un mot',
     'modal.settings.shell': 'Apparence',
@@ -1161,6 +1169,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.create.core': 'Siempre visible',
     'modal.create.core_desc': 'Se mantiene en todas las carpetas',
     'modal.settings.grid_board': 'Se aplica a este tablero',
+    'modal.settings.show_rail': 'Mostrar la columna lateral',
+    'modal.settings.show_rail_desc': 'Ocúltala para tener tarjetas más grandes',
     'modal.settings.return_home': 'Volver al inicio tras elegir',
     'modal.settings.return_home_desc': 'Regresar al tablero principal después de elegir una palabra',
     'modal.settings.shell': 'Aspecto',
@@ -1437,6 +1447,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.create.core': 'Immer sichtbar',
     'modal.create.core_desc': 'Bleibt in jedem Ordner sichtbar',
     'modal.settings.grid_board': 'Gilt für diese Tafel',
+    'modal.settings.show_rail': 'Seitenleiste anzeigen',
+    'modal.settings.show_rail_desc': 'Ausblenden für mehr Platz und größere Karten',
     'modal.settings.return_home': 'Nach der Auswahl zum Start',
     'modal.settings.return_home_desc': 'Nach einem gewählten Wort zurück zur Haupttafel',
     'modal.settings.shell': 'Aussehen',

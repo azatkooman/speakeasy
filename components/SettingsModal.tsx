@@ -15,6 +15,9 @@ interface SettingsModalProps {
   onUpdateSettings: (next: AppSettings | ((prev: AppSettings) => AppSettings)) => void;
   /** Writes the mapped rows/cols to the current board — grid size is a board property. */
   onUpdateGridSize: (size: 'small' | 'medium' | 'large') => void;
+  /** Whether the current board shows its side column. A board property, like grid size. */
+  railShown: boolean;
+  onUpdateShowRail: (show: boolean) => void;
   currentBoardLabel?: string;
   t: (key: any) => string;
 }
@@ -25,6 +28,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
   onUpdateSettings,
   onUpdateGridSize,
+  railShown,
+  onUpdateShowRail,
   currentBoardLabel,
   t,
 }) => {
@@ -368,6 +373,23 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                         {t(`modal.settings.grid_${size}`)}
                     </button>
                 ))}
+            </div>
+            {/* The side column takes width from every card. Hiding it gives the
+                grid the full width; the side cards are only hidden, not moved. */}
+            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center justify-between gap-4">
+                <div className="flex-1">
+                    <p className="text-sm font-bold text-slate-700">{t('modal.settings.show_rail')}</p>
+                    <p className="text-xs text-slate-400 font-medium">{t('modal.settings.show_rail_desc')}</p>
+                </div>
+                <button
+                    role="switch"
+                    aria-checked={railShown}
+                    aria-label={t('modal.settings.show_rail')}
+                    onClick={() => onUpdateShowRail(!railShown)}
+                    className={`shrink-0 relative inline-flex h-9 w-16 items-center rounded-full transition-colors duration-200 border-2 border-transparent ${railShown ? 'bg-indigo-600' : 'bg-slate-300'}`}
+                >
+                    <span className={`pointer-events-none inline-block h-7 w-7 transform rounded-full bg-white shadow transition duration-200 ${railShown ? 'translate-x-7' : 'translate-x-0'}`} />
+                </button>
             </div>
           </section>
 
