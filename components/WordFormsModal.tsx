@@ -45,6 +45,8 @@ const WordFormsModal: React.FC<WordFormsModalProps> = ({ card, baseLabel, onClos
   ], [options, onChoose, onClose]);
 
   const scanner = useScanner({ settings: scanSettings, stops, enabled: !!card });
+  // Each option is its own row, so in row-column scanning the row stage is
+  // all a switch user sees: highlight on focusedRow as well as focusedId.
 
   // Children of <Dialog> are evaluated before they are passed to it, so a
 
@@ -68,7 +70,7 @@ const WordFormsModal: React.FC<WordFormsModalProps> = ({ card, baseLabel, onClos
             <div className="p-2 bg-primary/10 text-primary rounded-xl"><Type size={22} /></div>
             <h2 className="text-lg font-bold text-slate-800">{t('forms.title')}</h2>
           </div>
-          <button onClick={onClose} aria-label={t('common.cancel')} className={`p-2.5 rounded-full hover:bg-slate-200 text-slate-500 ${scanner.focusedId === 'form:close' ? 'ring-4 ring-sky-500' : ''}`}>
+          <button onClick={onClose} aria-label={t('common.cancel')} className={`p-2.5 rounded-full hover:bg-slate-200 text-slate-500 ${scanner.focusedId === 'form:close' || scanner.focusedRow === options.length ? 'ring-4 ring-sky-500' : ''}`}>
             <X size={24} />
           </button>
         </div>
@@ -79,7 +81,7 @@ const WordFormsModal: React.FC<WordFormsModalProps> = ({ card, baseLabel, onClos
               key={`${text}-${i}`}
               type="button"
               onClick={() => { onChoose(text); onClose(); }}
-              className={`w-full text-left px-4 py-3.5 rounded-2xl border-2 font-semibold text-slate-800 hover:border-primary hover:bg-primary/5 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary ${scanner.focusedId === `form:${i}` ? 'border-sky-500 ring-4 ring-sky-500' : 'border-slate-200'}`}
+              className={`w-full text-left px-4 py-3.5 rounded-2xl border-2 font-semibold text-slate-800 hover:border-primary hover:bg-primary/5 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary ${scanner.focusedId === `form:${i}` || scanner.focusedRow === i ? 'border-sky-500 ring-4 ring-sky-500' : 'border-slate-200'}`}
             >
               {text}
             </button>

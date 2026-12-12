@@ -264,6 +264,16 @@ export const BoardPage: React.FC = () => {
       sentence.length, currentFolderId, playSentence, removeLastFromSentence,
       clearSentence, navigateBackFolder]);
 
+  /**
+   * The row a stop was given in the scan list. Highlights read rows from here,
+   * the same list Select uses, so what is lit is what gets picked. The side
+   * column used to count its rows from zero while the list put the sentence
+   * controls and folder buttons first, one row off.
+   */
+  const scanRowOf = React.useCallback(
+      (id: string) => scanStops.find(s => s.id === id)?.row,
+      [scanStops]);
+
   const scanSettings = settings.scan || { mode: 'off' as const, rateMs: 1200, auto: true };
 
   const isAnyModalOpen =
@@ -460,7 +470,7 @@ export const BoardPage: React.FC = () => {
                 // rail is invisible while rows are being scanned: each rail
                 // item is its own row, so a switch user would be stepping
                 // through four rows with nothing on screen to show it.
-                <div key={card.id} data-part="cell" data-theme-color={getCardThemeKey(card)} {...cellProps('rail', railIdx, true, card.id)} className={`relative shrink-0 max-sm:ring-offset-0 ${scanner.focusedRow === railIdx ? 'ring-4 ring-sky-500/60 rounded-2xl' : ''} ${dragClass('rail', railIdx, 'rounded-2xl')}`}>
+                <div key={card.id} data-part="cell" data-theme-color={getCardThemeKey(card)} {...cellProps('rail', railIdx, true, card.id)} className={`relative shrink-0 max-sm:ring-offset-0 ${scanner.focusedRow !== null && scanner.focusedRow === scanRowOf(`core:${card.id}`) ? 'ring-4 ring-sky-500/60 rounded-2xl' : ''} ${dragClass('rail', railIdx, 'rounded-2xl')}`}>
                 <GridCellButton
                   onActivate={() => { if (!isDragActive()) selectItem(card); }}
                   selectionMode={settings.selectionMode || 'release'}
