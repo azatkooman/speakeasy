@@ -832,9 +832,12 @@ export const BoardPage: React.FC = () => {
         onClose={() => setFormsCard(null)}
         onChoose={(text) => {
             if (!formsCard) return;
-            // Same id as the base card so later edits and deletes still reach it;
-            // only the spoken and displayed wording changes.
-            selectItem({ ...formsCard, label: text, labelKey: undefined, textToSpeak: text });
+            const base = formsCard.labelKey ? t(formsCard.labelKey as TranslationKey) : formsCard.label;
+            // The base word is the card itself: its own recording and spoken form.
+            if (text === base) { selectItem(formsCard); return; }
+            // A form keeps the card's id so later edits and deletes still reach
+            // it, but not its recording: "went" must not play the "go" clip.
+            selectItem({ ...formsCard, label: text, labelKey: undefined, textToSpeak: text, audioUrl: undefined });
         }}
         t={t}
       />

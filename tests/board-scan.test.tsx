@@ -87,3 +87,25 @@ describe('row scanning over the side column', () => {
     expect(highlightedRail()).toEqual([]);
   });
 });
+
+describe('choosing a word form', () => {
+  const go = card('go', { forms: ['went'], audioUrl: 'data:audio/mp4;base64,AA' });
+  const choose = (text: string) => {
+    ctx = makeCtx({ gridItems: [go], gridCells: [go, null, null], sentence: [], settings: { language: 'en', selectionMode: 'release' } });
+    const view = render(<BoardPage />);
+    act(() => { (view.getByLabelText('forms.title: go') as HTMLButtonElement).click(); });
+    act(() => { (view.getAllByText(text).find(el => el.tagName === 'BUTTON') as HTMLButtonElement).click(); });
+    return (ctx.selectItem as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[0];
+  };
+
+  it('says the chosen form, not the base word recording', () => {
+    const picked = choose('went');
+    expect(picked).toMatchObject({ id: 'go', label: 'went', textToSpeak: 'went' });
+    expect(picked.audioUrl).toBeUndefined();
+  });
+
+  it('the base word keeps its own recording', () => {
+    const picked = choose('go');
+    expect(picked.audioUrl).toBe('data:audio/mp4;base64,AA');
+  });
+});
