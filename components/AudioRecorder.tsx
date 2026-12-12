@@ -4,11 +4,14 @@ import { Mic, Square, Play, Trash2, Volume2, Pause } from 'lucide-react';
 interface AudioRecorderProps {
   initialAudioUrl?: string;
   onRecordingComplete: (blob: Blob | null) => void;
+  /** True while capturing; false once the final clip is handled or capture ends. */
+  onRecordingStateChange?: (recording: boolean) => void;
   t: (key: any) => string;
 }
 
-const AudioRecorder: React.FC<AudioRecorderProps> = ({ initialAudioUrl, onRecordingComplete, t }) => {
+const AudioRecorder: React.FC<AudioRecorderProps> = ({ initialAudioUrl, onRecordingComplete, onRecordingStateChange, t }) => {
   const [isRecording, setIsRecording] = useState(false);
+  const [isEmpty, setIsEmpty] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(initialAudioUrl || null);
   const [recordingDuration, setRecordingDuration] = useState(0);
   
@@ -22,13 +25,34 @@ const AudioRecorder: React.FC<AudioRecorderProps> = ({ initialAudioUrl, onRecord
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const playTimerRef = useRef<number | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
+  const streamRef = useRef<MediaStream | null>(null);
+  // Latest callback for the unmount cleanup, which runs with the first render's props.
+  const stateChangeRef = useRef(onRecordingStateChange);
+  const unmountedRef = useRef(false);
+  stateChangeRef.current = onRecordingStateChange;
 
   useEffect(() => {
     setAudioUrl(initialAudioUrl || null);
   }, [initialAudioUrl]);
 
   useEffect(() => {
+      unmountedRef.current = false;
       return () => {
+          unmountedRef.current = true;
+          /*
+           * Closing the editor (or switching to the voice tab) mid-recording
+           * must turn the microphone off. Detach onstop first: the clip
+           * belongs to a draft that no longer exists.
+           */
+          const rec = mediaRecorderRef.current;
+          if (rec && rec.state !== 'inactive') {
+              rec.onstop = null;
+              rec.ondataavailable = null;
+              try { rec.stop(); } catch { /* already stopped */ }
+              stateChangeRef.current?.(false);
+          }
+          streamRef.current?.getTracks().forEach(track => track.stop());
+          streamRef.current = null;
           if (timerRef.current) clearInterval(timerRef.current);
           if (playTimerRef.current) clearInterval(playTimerRef.current);
           if (audioRef.current) {
@@ -40,7 +64,14 @@ const AudioRecorder: React.FC<AudioRecorderProps> = ({ initialAudioUrl, onRecord
 
   const startRecording = async () => {
     try {
+      setIsEmpty(false);
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Permission can arrive after the editor closed: release it at once.
+      if (unmountedRef.current) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+      }
+      streamRef.current = stream;
       
       const mimeTypes = [
         'audio/mp4',
@@ -73,15 +104,24 @@ const AudioRecorder: React.FC<AudioRecorderProps> = ({ initialAudioUrl, onRecord
       mediaRecorder.onstop = () => {
         const finalType = selectedType || mediaRecorder.mimeType || 'audio/mp4';
         const blob = new Blob(chunksRef.current, { type: finalType });
-        const url = URL.createObjectURL(blob);
-        
-        setAudioUrl(url);
-        onRecordingComplete(blob);
         stream.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+
+        // A zero-byte clip would be saved as a "recording" that never plays.
+        if (blob.size === 0) {
+            setAudioUrl(null);
+            setIsEmpty(true);
+            onRecordingComplete(null);
+        } else {
+            setAudioUrl(URL.createObjectURL(blob));
+            onRecordingComplete(blob);
+        }
+        onRecordingStateChange?.(false);
       };
 
       mediaRecorder.start();
       setIsRecording(true);
+      onRecordingStateChange?.(true);
       setRecordingDuration(0);
       
       timerRef.current = window.setInterval(() => {
@@ -200,7 +240,7 @@ const AudioRecorder: React.FC<AudioRecorderProps> = ({ initialAudioUrl, onRecord
                         ? formatTime(recordingDuration) 
                         : audioUrl 
                             ? (isPlaying ? `${formatTime(playbackTime)} / ${formatTime(totalDuration)}` : formatTime(totalDuration) !== "0:00" ? formatTime(totalDuration) : t('recorder.tap_play')) 
-                            : t('recorder.tap_red')}
+                            : (isEmpty ? t('recorder.empty') : t('recorder.tap_red'))}
                 </div>
             </div>
           </div>

@@ -223,6 +223,7 @@ export type TranslationKey =
   | 'recorder.playing'
   | 'recorder.tap_play'
   | 'recorder.tap_red'
+  | 'recorder.empty'
   | 'category.NOUN'
   | 'category.VERB'
   | 'category.ADJECTIVE'
@@ -504,6 +505,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'recorder.playing': 'Playing...',
     'recorder.tap_play': 'Tap play to test',
     'recorder.tap_red': 'Tap red button',
+    'recorder.empty': 'Nothing was recorded. Please try again.',
     'category.NOUN': 'Things',
     'category.VERB': 'Actions',
     'category.ADJECTIVE': 'Desc.',
@@ -784,6 +786,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'recorder.playing': 'Воспроизведение...',
     'recorder.tap_play': 'Нажмите Play',
     'recorder.tap_red': 'Нажмите красную кнопку',
+    'recorder.empty': 'Ничего не записалось. Попробуйте ещё раз.',
     'category.NOUN': 'Вещи',
     'category.VERB': 'Действия',
     'category.ADJECTIVE': 'Признаки',
@@ -1064,6 +1067,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'recorder.playing': 'Lecture en cours...',
     'recorder.tap_play': 'Touchez lire pour tester',
     'recorder.tap_red': 'Touchez le bouton rouge',
+    'recorder.empty': 'Rien n\'a été enregistré. Veuillez réessayer.',
     'category.NOUN': 'Choses',
     'category.VERB': 'Actions',
     'category.ADJECTIVE': 'Desc.',
@@ -1344,6 +1348,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'recorder.playing': 'Sonando...',
     'recorder.tap_play': 'Escuchar para probar',
     'recorder.tap_red': 'Elige botón rojo',
+    'recorder.empty': 'No se grabó nada. Inténtalo de nuevo.',
     'category.NOUN': 'Cosas',
     'category.VERB': 'Acciones',
     'category.ADJECTIVE': 'Descrip.',
@@ -1624,6 +1629,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'recorder.playing': 'Wird abgespielt...',
     'recorder.tap_play': 'Zum Testen auf Abspielen tippen',
     'recorder.tap_red': 'Roten Knopf antippen',
+    'recorder.empty': 'Es wurde nichts aufgenommen. Bitte noch einmal versuchen.',
     'category.NOUN': 'Dinge',
     'category.VERB': 'Tun',
     'category.ADJECTIVE': 'Wie',
