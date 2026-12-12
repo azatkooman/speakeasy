@@ -16,6 +16,7 @@ import {
 import { voiceService } from '../services/voice.ts';
 import { audioPlayer } from '../services/audioPlayer.ts';
 import { sayItem } from '../services/sayItem.ts';
+import { slotForNewCard, keepLabelKey } from '../utils/cardSave.ts';
 import { pushHistory, clearHistory, isLegacyWord, HistoryEntry } from '../utils/history.ts';
 import { CORE_RAIL, FOLDER_VOCAB, VocabEntry, vocabSpokenForm } from '../utils/starterVocabulary.ts';
 import { planGridMove, planCoreMove, placeInSlots } from '../utils/reorder.ts';
@@ -821,7 +822,10 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (existingId) {
           const old = library.find(i => i.id === existingId);
           if (old) {
-            const updated = { ...old, ...data, labelKey: undefined };
+            const updated = {
+                ...old, ...data,
+                labelKey: keepLabelKey(old, data.label, old.labelKey ? t(old.labelKey as TranslationKey) : old.label),
+            };
 
             /*
              * A card coming off the core rail needs a slot of its own.
@@ -865,7 +869,7 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               boardId: currentBoardId,
               category: currentFolderId,
               createdAt: Date.now(),
-              slot
+              slot: slotForNewCard(data.isCore, library, currentBoardId, slot),
           });
       }
       await reloadCurrentData();
