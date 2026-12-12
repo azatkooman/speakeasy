@@ -11,7 +11,7 @@ import Dialog from './Dialog.tsx';
 interface CreateCardModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (item: Omit<AACItem, 'id' | 'createdAt' | 'boardId' | 'profileId'>) => void;
+  onSave: (item: Omit<AACItem, 'id' | 'createdAt' | 'boardId' | 'profileId'>) => void | Promise<void>;
   editItem?: AACItem | null;
   t: (key: TranslationKey) => string;
   language: AppLanguage;
@@ -72,6 +72,9 @@ const CreateCardModal: React.FC<CreateCardModalProps> = ({ isOpen, onClose, onSa
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [previewAudioUrl, setPreviewAudioUrl] = useState<string | null>(null);
   const [isAudioDeleted, setIsAudioDeleted] = useState(false);
+  // True while the microphone is capturing; Save waits for the finished clip.
+  const [isRecording, setIsRecording] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   
   // TTS State
   const [textToSpeak, setTextToSpeak] = useState('');
@@ -152,6 +155,8 @@ const CreateCardModal: React.FC<CreateCardModalProps> = ({ isOpen, onClose, onSa
     setImagePreview(null);
     setImageFit('cover');
     setAudioBlob(null);
+    setIsRecording(false);
+    setIsSaving(false);
     if (previewAudioUrl && previewAudioUrl.startsWith('blob:')) {
         URL.revokeObjectURL(previewAudioUrl);
     }
@@ -190,10 +195,14 @@ const CreateCardModal: React.FC<CreateCardModalProps> = ({ isOpen, onClose, onSa
         setIsCore(!!editItem.isCore);
         setFormsText((editItem.forms || []).join('\n'));
         setColorTheme(editItem.colorTheme || defaultColorTheme || 'slate');
-        
+        // A clip recorded for another card and never saved must not follow
+        // the parent here. Every open starts with no unsaved recording.
+        setAudioBlob(null);
+        setIsRecording(false);
+        setIsSaving(false);
+
         if (editItem.audioUrl) {
             setSoundMode('recording');
-            setAudioBlob(null);
             setPreviewAudioUrl(editItem.audioUrl);
             setTextToSpeak(editItem.textToSpeak || '');
         } else {
@@ -340,7 +349,8 @@ const CreateCardModal: React.FC<CreateCardModalProps> = ({ isOpen, onClose, onSa
   };
 
   const handleSave = async () => {
-    if (!label || !imagePreview) return;
+    if (!label || !imagePreview || isRecording || isSaving) return;
+    setIsSaving(true);
     
     let finalAudioUrl: string | undefined = undefined;
     let finalTextToSpeak: string | undefined = undefined;
@@ -359,7 +369,7 @@ const CreateCardModal: React.FC<CreateCardModalProps> = ({ isOpen, onClose, onSa
         finalTextToSpeak = textToSpeak.trim() || undefined;
     }
 
-    onSave({
+    const item = {
         label,
         imageUrl: imagePreview,
         imageFit,
@@ -370,8 +380,17 @@ const CreateCardModal: React.FC<CreateCardModalProps> = ({ isOpen, onClose, onSa
         isVisible,
         isCore,
         forms: formsText.split('\n').map(f => f.trim()).filter(Boolean),
-    });
-    
+    };
+
+    // Close only once the card is written: a failed save must not look saved.
+    try {
+        await onSave(item);
+    } catch (e) {
+        console.error('Card could not be saved', e);
+        setIsSaving(false);
+        return;
+    }
+    setIsSaving(false);
     if (!editItem) resetForm();
     onClose();
   };
@@ -608,7 +627,7 @@ const CreateCardModal: React.FC<CreateCardModalProps> = ({ isOpen, onClose, onSa
             </div>
 
             {soundMode === 'recording' ? (
-                <div className="animate-in slide-in-from-top-2 duration-200"><AudioRecorder initialAudioUrl={previewAudioUrl || undefined} onRecordingComplete={handleAudioRecordingComplete} t={t} /></div>
+                <div className="animate-in slide-in-from-top-2 duration-200"><AudioRecorder initialAudioUrl={previewAudioUrl || undefined} onRecordingComplete={handleAudioRecordingComplete} onRecordingStateChange={setIsRecording} t={t} /></div>
             ) : (
                 <div className="bg-slate-50 rounded-2xl p-4 border-2 border-slate-100 animate-in slide-in-from-top-2 duration-200">
                      <textarea value={textToSpeak} onChange={(e) => setTextToSpeak(e.target.value)} placeholder={label || t('modal.create.tts_placeholder')} className="w-full p-3 pr-12 bg-white rounded-xl border-2 border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-slate-800 font-bold resize-none h-24" />
@@ -633,7 +652,7 @@ const CreateCardModal: React.FC<CreateCardModalProps> = ({ isOpen, onClose, onSa
         </div>
 
         <div className="p-6 border-t border-slate-100 bg-white" style={{ paddingBottom: 'calc(var(--sa-bottom) + 1.5rem)' }}>
-          <button onClick={handleSave} disabled={!label || !imagePreview} className={`w-full py-4 rounded-2xl font-black text-xl flex items-center justify-center space-x-2 transition-all ${!label || !imagePreview ? 'bg-slate-100 text-slate-300 cursor-not-allowed' : 'bg-primary text-white shadow-btn active:shadow-btn-active active:translate-y-[4px] hover:brightness-110'}`}><span>{editItem ? t('modal.create.update') : t('modal.create.save')}</span><Check size={24} strokeWidth={3} /></button>
+          <button onClick={handleSave} disabled={!label || !imagePreview || isRecording || isSaving} className={`w-full py-4 rounded-2xl font-black text-xl flex items-center justify-center space-x-2 transition-all ${!label || !imagePreview || isRecording || isSaving ? 'bg-slate-100 text-slate-300 cursor-not-allowed' : 'bg-primary text-white shadow-btn active:shadow-btn-active active:translate-y-[4px] hover:brightness-110'}`}><span>{editItem ? t('modal.create.update') : t('modal.create.save')}</span><Check size={24} strokeWidth={3} /></button>
         </div>
     </Dialog>
   );
