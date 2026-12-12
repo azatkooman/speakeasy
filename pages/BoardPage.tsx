@@ -274,6 +274,10 @@ export const BoardPage: React.FC = () => {
       (id: string) => scanStops.find(s => s.id === id)?.row,
       [scanStops]);
 
+  /** Whether a control is lit: as the current stop, or as part of the current row. */
+  const isScanLit = (id: string) =>
+      scanner.focusedId === id || (scanner.focusedRow !== null && scanner.focusedRow === scanRowOf(id));
+
   const scanSettings = settings.scan || { mode: 'off' as const, rateMs: 1200, auto: true };
 
   const isAnyModalOpen =
@@ -394,6 +398,7 @@ export const BoardPage: React.FC = () => {
           onClear={clearSentence}
           onPlay={playSentence}
           scanFocusedId={scanner.focusedId}
+          isScanLit={isScanLit}
           onShowHistory={() => setIsHistoryOpen(true)}
           onOpenKeyboard={() => setIsKeyboardOpen(true)}
           isPlaying={useSpeakEasy().isPlaying}
@@ -408,7 +413,7 @@ export const BoardPage: React.FC = () => {
                     onClick={() => {
                         navigateToFolder(ROOT_FOLDER);
                     }} 
-                    className={`flex items-center justify-center p-2 rounded-xl transition-all active:scale-95 active:bg-slate-300 ${currentFolderId === ROOT_FOLDER ? 'text-slate-900 bg-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'} ${scanner.focusedId === 'nav:home' ? 'ring-4 ring-sky-500 ring-offset-2 z-40' : ''}`}
+                    className={`flex items-center justify-center p-2 rounded-xl transition-all active:scale-95 active:bg-slate-300 ${currentFolderId === ROOT_FOLDER ? 'text-slate-900 bg-slate-200' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'} ${isScanLit('nav:home') ? 'ring-4 ring-sky-500 ring-offset-2 z-40' : ''}`}
                     aria-label={t('app.home_folder')}
                   >
                       <Home size={22} />
@@ -433,7 +438,7 @@ export const BoardPage: React.FC = () => {
                     onClick={() => {
                         navigateBackFolder();
                     }} 
-                    className={`flex items-center gap-1.5 px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-700 font-bold hover:bg-slate-50 hover:text-primary active:scale-95 transition-all text-sm shadow-sm whitespace-nowrap ${scanner.focusedId === 'nav:back' ? 'ring-4 ring-sky-500 ring-offset-2 z-40' : ''}`}
+                    className={`flex items-center gap-1.5 px-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-700 font-bold hover:bg-slate-50 hover:text-primary active:scale-95 transition-all text-sm shadow-sm whitespace-nowrap ${isScanLit('nav:back') ? 'ring-4 ring-sky-500 ring-offset-2 z-40' : ''}`}
                   >
                       <CornerUpLeft size={20} strokeWidth={2.5} />
                       <span className="hidden sm:inline">{t('header.back')}</span>

@@ -88,6 +88,23 @@ describe('row scanning over the side column', () => {
   });
 });
 
+describe('row stage highlight above the side column', () => {
+  const lit = () => document.querySelectorAll('button[class*="ring-sky-500 ring-offset-2"]').length;
+
+  it('lights the sentence controls while their row is current', () => {
+    ctx = makeCtx({});
+    render(<BoardPage />);
+    expect(lit()).toBe(3); // Speak, Delete, Clear
+  });
+
+  it('lights Back and Home while the folder row is current', () => {
+    ctx = makeCtx({ currentFolderId: 'f1' });
+    render(<BoardPage />);
+    press('1');
+    expect(lit()).toBe(2);
+  });
+});
+
 describe('choosing a word form', () => {
   const go = card('go', { forms: ['went'], audioUrl: 'data:audio/mp4;base64,AA' });
   const choose = (text: string) => {

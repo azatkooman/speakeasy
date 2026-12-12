@@ -1153,8 +1153,11 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const playItemSound = async (item: AACItem) => {
     if (!item) return;
+    // Stop bumps the session; a failure after that must not speak.
+    const session = playbackSessionRef.current;
     // A recording that fails falls back to the voice; see services/sayItem.ts.
     await sayItem(item, spokenTextOf(item), {
+      cancelled: () => playbackSessionRef.current !== session,
       play: (url) => audioPlayer.play(url),
       speak: (text) => voiceService.speak({ text, language: settings.language, voiceLang: settings.speechVoiceLang, rate: settings.voiceRate, pitch: settings.voicePitch }),
     });

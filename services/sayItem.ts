@@ -16,13 +16,20 @@ export type SaidWith = 'recording' | 'voice' | 'none';
 export async function sayItem(
   item: Pick<AACItem, 'audioUrl' | 'label'>,
   text: string,
-  deps: { play: (url: string) => Promise<void>; speak: (text: string) => Promise<void> },
+  deps: {
+    play: (url: string) => Promise<void>;
+    speak: (text: string) => Promise<void>;
+    /** True once the sound was stopped on purpose (Stop, Clear, profile switch). */
+    cancelled?: () => boolean;
+  },
 ): Promise<SaidWith> {
   if (item.audioUrl) {
     try {
       await deps.play(item.audioUrl);
       return 'recording';
     } catch (e) {
+      // Stopped while the recording was failing: silence was asked for.
+      if (deps.cancelled?.()) return 'none';
       console.warn('Recording could not be played, using the voice instead', e);
     }
   }

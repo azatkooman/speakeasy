@@ -49,6 +49,14 @@ describe('sayItem', () => {
     expect(speak).not.toHaveBeenCalled();
   });
 
+  it('a recording that fails after Stop was pressed stays silent', async () => {
+    const speak = ok();
+    let stopped = false;
+    const play = vi.fn(async () => { stopped = true; throw new Error('timeout'); });
+    expect(await sayItem({ audioUrl: 'data:a', label: 'go' }, 'go', { play, speak, cancelled: () => stopped })).toBe('none');
+    expect(speak).not.toHaveBeenCalled();
+  });
+
   it('a recording ended by stop() does not fall back', async () => {
     // The player resolves on a deliberate stop; resolution means "done".
     const speak = ok();

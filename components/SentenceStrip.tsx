@@ -21,6 +21,8 @@ interface SentenceStripProps {
    * back down here.
    */
   scanFocusedId?: string | null;
+  /** Lit by the scanner as the current stop or as part of the current row. Falls back to scanFocusedId. */
+  isScanLit?: (id: string) => boolean;
   t: (key: any) => string;
 }
 
@@ -48,8 +50,10 @@ const SentenceStrip: React.FC<SentenceStripProps> = ({
   isPlaying,
   activeIndex,
   scanFocusedId,
+  isScanLit,
   t
 }) => {
+  const lit = (id: string) => (isScanLit ? isScanLit(id) : scanFocusedId === id);
   const itemsRef = useRef<(HTMLDivElement | null)[]>([]);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -204,7 +208,7 @@ const SentenceStrip: React.FC<SentenceStripProps> = ({
             <button 
                 onClick={onClear}
                 disabled={items.length === 0}
-                className={`w-12 h-12 rounded-xl bg-slate-100 text-slate-500 hover:bg-red-50 hover:text-red-500 flex items-center justify-center transition-all disabled:opacity-50 disabled:hover:bg-slate-100 disabled:hover:text-slate-500 active:scale-95 ${scanFocusedId === 'ctl:clear' ? 'ring-4 ring-sky-500 ring-offset-2 z-40' : ''}`}
+                className={`w-12 h-12 rounded-xl bg-slate-100 text-slate-500 hover:bg-red-50 hover:text-red-500 flex items-center justify-center transition-all disabled:opacity-50 disabled:hover:bg-slate-100 disabled:hover:text-slate-500 active:scale-95 ${lit('ctl:clear') ? 'ring-4 ring-sky-500 ring-offset-2 z-40' : ''}`}
                 aria-label={t('strip.clear')}
                 title={t('strip.clear')}
             >
@@ -235,7 +239,7 @@ const SentenceStrip: React.FC<SentenceStripProps> = ({
                 disabled={isPlaying || items.length === 0}
                 aria-label={t('strip.speak')}
                 className={`
-                    w-full max-w-[220px] h-12 rounded-xl flex items-center justify-center gap-2 shadow-btn active:shadow-btn-active active:translate-y-[2px] transition-all ${scanFocusedId === 'ctl:speak' ? 'ring-4 ring-sky-500 ring-offset-2 z-40' : ''}
+                    w-full max-w-[220px] h-12 rounded-xl flex items-center justify-center gap-2 shadow-btn active:shadow-btn-active active:translate-y-[2px] transition-all ${lit('ctl:speak') ? 'ring-4 ring-sky-500 ring-offset-2 z-40' : ''}
                     ${isPlaying 
                         ? 'bg-primary/10 text-primary border-2 border-primary/20' 
                         : items.length === 0
@@ -261,7 +265,7 @@ const SentenceStrip: React.FC<SentenceStripProps> = ({
              <button 
                 onClick={onRemoveLastItem}
                 disabled={items.length === 0}
-                className={`w-12 h-12 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 flex items-center justify-center transition-all disabled:opacity-50 disabled:hover:bg-slate-100 disabled:hover:text-slate-500 active:scale-95 ${scanFocusedId === 'ctl:backspace' ? 'ring-4 ring-sky-500 ring-offset-2 z-40' : ''}`}
+                className={`w-12 h-12 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 flex items-center justify-center transition-all disabled:opacity-50 disabled:hover:bg-slate-100 disabled:hover:text-slate-500 active:scale-95 ${lit('ctl:backspace') ? 'ring-4 ring-sky-500 ring-offset-2 z-40' : ''}`}
                 aria-label={t('strip.backspace')}
                 title={t('strip.backspace')}
             >
