@@ -15,6 +15,7 @@ import {
 } from '../services/storage.ts';
 import { voiceService } from '../services/voice.ts';
 import { audioPlayer } from '../services/audioPlayer.ts';
+import { sayItem } from '../services/sayItem.ts';
 import { pushHistory, clearHistory, isLegacyWord, HistoryEntry } from '../utils/history.ts';
 import { CORE_RAIL, FOLDER_VOCAB, VocabEntry, vocabSpokenForm } from '../utils/starterVocabulary.ts';
 import { planGridMove, planCoreMove, placeInSlots } from '../utils/reorder.ts';
@@ -587,8 +588,17 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
    * nothing, and adopted DEFAULT_SETTINGS — silently resetting the restored
    * child's language, voice speed and access method.
    */
+  /** Silence everything and disarm preview before the child changes. */
+  const silenceForProfileChange = () => {
+      void stopPlayback();
+      if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+      setPreviewItemId(null);
+  };
+
   const switchProfile = async (id: string, known?: ChildProfile) => {
       if (id === currentProfileId) return;
+      // A sentence still being spoken belongs to the child being left.
+      silenceForProfileChange();
 
       /*
        * Any settings write still sitting in the debounce belongs to the profile
@@ -699,6 +709,7 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const removeProfile = async (id: string) => {
+      if (id === currentProfileId) silenceForProfileChange();
       // A queued settings write would put() the profile back after we remove it.
       cancelPendingSettingsWrite();
       await deleteProfile(id);
@@ -1138,16 +1149,11 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const playItemSound = async (item: AACItem) => {
     if (!item) return;
-    try {
-      if (item.audioUrl) {
-        await audioPlayer.play(item.audioUrl);
-      } else {
-        const txt = spokenTextOf(item);
-        if (txt) await voiceService.speak({ text: txt, language: settings.language, voiceLang: settings.speechVoiceLang, rate: settings.voiceRate, pitch: settings.voicePitch });
-      }
-    } catch (e) {
-      if (item.label) await voiceService.speak({ text: item.label, language: settings.language, voiceLang: settings.speechVoiceLang, rate: settings.voiceRate, pitch: settings.voicePitch });
-    }
+    // A recording that fails falls back to the voice; see services/sayItem.ts.
+    await sayItem(item, spokenTextOf(item), {
+      play: (url) => audioPlayer.play(url),
+      speak: (text) => voiceService.speak({ text, language: settings.language, voiceLang: settings.speechVoiceLang, rate: settings.voiceRate, pitch: settings.voicePitch }),
+    });
   };
 
   const addToSentence = (item: AACItem) => {
@@ -1244,6 +1250,8 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const stopPlayback = async () => {
       playbackSessionRef.current++;
+      // Both engines: a recording keeps playing through voiceService.stop().
+      audioPlayer.stop();
       await voiceService.stop();
       setIsPlaying(false);
       setActiveIndex(null);
@@ -1275,7 +1283,9 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           for (let i = 0; i < valid.length; i++) {
               if (playbackSessionRef.current !== session) break;
               setActiveIndex(i);
-              await Promise.race([playItemSound(valid[i]), new Promise(r => setTimeout(r, 8000))]);
+              // Last-resort guard only: the player has its own start timeout and
+              // a watchdog sized to the clip, so long recordings play out.
+              await Promise.race([playItemSound(valid[i]), new Promise(r => setTimeout(r, 60000))]);
               if (playbackSessionRef.current !== session) break;
               await new Promise(r => setTimeout(r, 100));
           }
