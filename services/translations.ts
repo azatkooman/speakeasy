@@ -277,8 +277,8 @@ export type TranslationKey =
 const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
   en: {
     'modal.settings.voice_language': 'Voice language',
-    'modal.settings.voice_language_default': 'Same as app language',
-    'modal.settings.voice_language_desc': 'Pick any voice installed on this device, even one the app is not translated into. Use it when a card is spelled the way a different language sounds it out.',
+    'modal.settings.voice_language_default': 'Phone voice, same language as the app',
+    'modal.settings.voice_language_desc': 'All voices come from the phone\'s speech engine, not from SpeakEasy. If a word sounds wrong, record it on the card. Pick any voice installed on this device, even one the app is not translated into. Use it when a card is spelled the way a different language sounds it out.',
     'modal.settings.voice_language_none': 'No voices found on this device yet. Install a voice in the system settings, then reopen this screen.',
     'profile.restore': 'Restore from a backup',
     'profile.restore_desc': 'Moving from another tablet? Bring the boards across instead of starting again.',
@@ -558,8 +558,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
   },
   ru: {
     'modal.settings.voice_language': 'Язык голоса',
-    'modal.settings.voice_language_default': 'Как язык приложения',
-    'modal.settings.voice_language_desc': 'Выберите любой голос, установленный на устройстве, даже если приложение не переведено на этот язык. Это нужно, когда карточка записана по произношению другого языка.',
+    'modal.settings.voice_language_default': 'Голос телефона, на языке приложения',
+    'modal.settings.voice_language_desc': 'Все голоса берутся из речевого движка телефона, а не из SpeakEasy. Если слово звучит неправильно, запишите его на карточке. Выберите любой голос, установленный на устройстве, даже если приложение не переведено на этот язык. Это нужно, когда карточка записана по произношению другого языка.',
     'modal.settings.voice_language_none': 'На устройстве пока не найдено голосов. Установите голос в настройках системы и откройте этот экран снова.',
     'profile.restore': 'Восстановить из копии',
     'profile.restore_desc': 'Переходите с другого планшета? Перенесите доски вместо того, чтобы начинать заново.',
@@ -839,8 +839,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
   },
   fr: {
     'modal.settings.voice_language': 'Langue de la voix',
-    'modal.settings.voice_language_default': 'Comme la langue de l’application',
-    'modal.settings.voice_language_desc': 'Choisissez n’importe quelle voix installée sur cet appareil, même dans une langue où l’application n’est pas traduite. Utile quand une carte est écrite selon la prononciation d’une autre langue.',
+    'modal.settings.voice_language_default': 'Voix du téléphone, dans la langue de l’application',
+    'modal.settings.voice_language_desc': 'Toutes les voix viennent du moteur vocal du téléphone, pas de SpeakEasy. Si un mot sonne mal, enregistrez-le sur la carte. Choisissez n’importe quelle voix installée sur cet appareil, même dans une langue où l’application n’est pas traduite. Utile quand une carte est écrite selon la prononciation d’une autre langue.',
     'modal.settings.voice_language_none': 'Aucune voix trouvée sur cet appareil. Installez une voix dans les réglages du système, puis rouvrez cet écran.',
     'profile.restore': 'Restaurer une sauvegarde',
     'profile.restore_desc': 'Vous changez de tablette ? Transférez les tableaux au lieu de tout recommencer.',
@@ -1120,8 +1120,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
   },
   es: {
     'modal.settings.voice_language': 'Idioma de la voz',
-    'modal.settings.voice_language_default': 'Igual que el idioma de la app',
-    'modal.settings.voice_language_desc': 'Elija cualquier voz instalada en el dispositivo, incluso en un idioma al que la app no está traducida. Sirve cuando una tarjeta está escrita según la pronunciación de otro idioma.',
+    'modal.settings.voice_language_default': 'Voz del teléfono, en el idioma de la app',
+    'modal.settings.voice_language_desc': 'Todas las voces vienen del motor de voz del teléfono, no de SpeakEasy. Si una palabra suena mal, grábela en la tarjeta. Elija cualquier voz instalada en el dispositivo, incluso en un idioma al que la app no está traducida. Sirve cuando una tarjeta está escrita según la pronunciación de otro idioma.',
     'modal.settings.voice_language_none': 'No se encontraron voces en este dispositivo. Instale una voz en los ajustes del sistema y vuelva a abrir esta pantalla.',
     'profile.restore': 'Restaurar desde una copia',
     'profile.restore_desc': '¿Cambias de tableta? Trae los tableros en lugar de empezar de nuevo.',
@@ -1401,8 +1401,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
   },
   de: {
     'modal.settings.voice_language': 'Sprache der Stimme',
-    'modal.settings.voice_language_default': 'Wie die App-Sprache',
-    'modal.settings.voice_language_desc': 'Wählen Sie eine beliebige Stimme, die auf diesem Gerät installiert ist, auch in einer Sprache, in die die App nicht übersetzt ist. Nützlich, wenn eine Karte so geschrieben ist, wie eine andere Sprache sie ausspricht.',
+    'modal.settings.voice_language_default': 'Stimme des Handys, in der App-Sprache',
+    'modal.settings.voice_language_desc': 'Alle Stimmen kommen von der Sprachausgabe des Handys, nicht von SpeakEasy. Wenn ein Wort falsch klingt, nehmen Sie es auf der Karte auf. Wählen Sie eine beliebige Stimme, die auf diesem Gerät installiert ist, auch in einer Sprache, in die die App nicht übersetzt ist. Nützlich, wenn eine Karte so geschrieben ist, wie eine andere Sprache sie ausspricht.',
     'modal.settings.voice_language_none': 'Auf diesem Gerät wurden noch keine Stimmen gefunden. Installieren Sie eine Stimme in den Systemeinstellungen und öffnen Sie diese Seite dann erneut.',
     'profile.restore': 'Aus einer Sicherung wiederherstellen',
     'profile.restore_desc': 'Wechseln Sie von einem anderen Tablet? Nehmen Sie die Tafeln mit, statt neu anzufangen.',
