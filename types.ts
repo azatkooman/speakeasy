@@ -161,6 +161,42 @@ export interface AppSettings {
    * arrives as a keypress.
    */
   scan?: ScanSettings;
+
+  /**
+   * Whether tapping a card speaks it. Missing means on, so every child who
+   * had the app before this setting sounds the same. Off is for children
+   * learning to bring a picture to a person: if the tablet answers, there is
+   * no reason to go to anyone. Auditory preview and scanning still speak,
+   * because those users need sound to choose. The play button always speaks.
+   */
+  speakOnTap?: boolean;
+  /** Guided learning steps for this child. Missing means off. */
+  learning?: LearningState;
+  /**
+   * The parent has answered the learning steps question or offer card for
+   * this child, so it is not shown again.
+   */
+  learningOffered?: boolean;
+}
+
+export type LearningStep = 1 | 2 | 3 | 4 | 5 | 6;
+
+/**
+ * Where a child is in the six learning steps. It sits on top of the child's
+ * normal board and never changes it: turning it off leaves the board exactly
+ * as it was, and keeps the step and favorites for when it is turned back on.
+ */
+export interface LearningState {
+  enabled: boolean;
+  step: LearningStep;
+  /** The child's favorite things: up to 5 card ids from their library. */
+  favoriteIds: string[];
+  /** The favorite shown in steps 1 and 2. Missing means the first one. */
+  shownId?: string;
+  /** How many cards step 3 offers. */
+  choiceCount: 2 | 3 | 4 | 5;
+  /** Step 3 moves the cards around after each choice. */
+  shuffle: boolean;
 }
 
 export type SelectionMode = 'release' | 'press' | 'dwell';
