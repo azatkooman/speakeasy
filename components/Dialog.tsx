@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useSpeakEasy } from '../contexts/SpeakEasyContext.tsx';
+import { pushBackHandler } from '../utils/backStack.ts';
 
 interface DialogProps {
   isOpen: boolean;
@@ -98,6 +99,18 @@ const Dialog: React.FC<DialogProps> = ({
         if (document.contains(target)) target.focus();
       }, 0);
     };
+  }, [isOpen]);
+
+  // The Android Back button closes the newest open window. A window that must
+  // be closed on purpose still takes Back, so it does not fall through to the
+  // board or the app behind it; it just stays open.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const dismissibleRef = useRef(dismissible);
+  dismissibleRef.current = dismissible;
+  useEffect(() => {
+    if (!isOpen) return;
+    return pushBackHandler(() => { if (dismissibleRef.current) onCloseRef.current(); });
   }, [isOpen]);
 
   // Inertness for everything behind, ref-counted so nested dialogs behave.

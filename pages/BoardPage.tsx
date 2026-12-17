@@ -13,6 +13,8 @@ import LearningQuestion from '../components/learning/LearningQuestion.tsx';
 import Walkthrough from '../components/learning/Walkthrough.tsx';
 import LearningOfferCard from '../components/learning/LearningOfferCard.tsx';
 import { shareGuide } from '../utils/shareGuide.ts';
+import { setBaseBackHandler, boardBackAction } from '../utils/backStack.ts';
+import { App as CapacitorApp } from '@capacitor/app';
 import FolderCard from '../components/FolderCard.tsx';
 import { ROOT_FOLDER } from '../services/storage.ts';
 import { AACItem, Category, LearningStep } from '../types.ts';
@@ -64,8 +66,32 @@ export const BoardPage: React.FC = () => {
      profiles, currentProfileId, boards, currentBoardId,
      setSettings,
      setSearchQuery, setIsSearchActive, searchQuery, searchResults,
-     learning, updateLearning, tapLearningCard, isPlaying, activeIndex, stepMapOpen, setStepMapOpen, markLearningOffered
+     learning, updateLearning, tapLearningCard, isPlaying, activeIndex, stepMapOpen, setStepMapOpen, markLearningOffered,
+     boardHistory, navigateBackBoard
   } = useSpeakEasy();
+
+  /*
+   * Android Back when no window is open: close search, leave a folder, go back
+   * a board. On the child's home board it does nothing, so a child cannot close
+   * their voice by accident. Re-registered every render so it reads fresh state.
+   */
+  useEffect(() => {
+      setBaseBackHandler(() => {
+          switch (boardBackAction({
+              isSearchActive,
+              inFolder: currentFolderId !== ROOT_FOLDER,
+              hasBoardHistory: boardHistory.length > 0,
+              isEditMode,
+          })) {
+              case 'closeSearch': setIsSearchActive(false); setSearchQuery(''); break;
+              case 'folderUp': navigateBackFolder(); break;
+              case 'boardBack': navigateBackBoard(); break;
+              case 'minimize': void CapacitorApp.minimizeApp().catch(() => {}); break;
+              case 'none': break;
+          }
+      });
+      return () => setBaseBackHandler(null);
+  });
 
   /** The question asked right after a child's profile is made. */
   const [askLearning, setAskLearning] = useState(false);

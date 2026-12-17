@@ -7,9 +7,22 @@ import { Header } from './components/Header.tsx';
 import { BoardPage } from './pages/BoardPage.tsx';
 import { audioPlayer } from './services/audioPlayer.ts';
 import { SplashScreen } from '@capacitor/splash-screen';
+import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
+import { handleBack } from './utils/backStack.ts';
 
 const MainLayout: React.FC = () => {
   const { isInitializing, initError, settings } = useSpeakEasy();
+
+  /*
+   * Android Back. Listening replaces Capacitor's default, which closed the whole
+   * app: for a child that meant losing their voice. See utils/backStack.ts.
+   */
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const listener = CapacitorApp.addListener('backButton', () => { handleBack(); });
+    return () => { void listener.then(l => l.remove()); };
+  }, []);
 
   // Hide Splash Screen when data is loaded
   useEffect(() => {
