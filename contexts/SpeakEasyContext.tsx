@@ -19,6 +19,7 @@ import { sayItem } from '../services/sayItem.ts';
 import { slotForNewCard, keepLabelKey } from '../utils/cardSave.ts';
 import { pushHistory, clearHistory, isLegacyWord, HistoryEntry } from '../utils/history.ts';
 import { CORE_RAIL, FOLDER_VOCAB, VocabEntry, vocabSpokenForm } from '../utils/starterVocabulary.ts';
+import { speaksOnTap } from '../utils/learning.ts';
 import { planGridMove, planCoreMove, placeInSlots } from '../utils/reorder.ts';
 
 /** Debounce for persisting settings. Range controls fire on every pixel of a drag. */
@@ -1165,8 +1166,11 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const addToSentence = (item: AACItem) => {
       if (isPlaying) return;
+      // Speak-on-tap off is for children learning to bring the card to a
+      // person; see speaksOnTap. The play button still speaks the sentence.
+      const speak = speaksOnTap(settings);
       if (item.linkedBoardId) {
-          voiceService.speak({ text: item.labelKey ? t(item.labelKey as TranslationKey) : item.label, language: settings.language, voiceLang: settings.speechVoiceLang }).catch(()=>{});
+          if (speak) voiceService.speak({ text: item.labelKey ? t(item.labelKey as TranslationKey) : item.label, language: settings.language, voiceLang: settings.speechVoiceLang }).catch(()=>{});
           setBoardHistory(prev => [...prev, currentBoardId]);
           setCurrentBoardId(item.linkedBoardId);
           setCurrentFolderId(ROOT_FOLDER);
@@ -1174,7 +1178,7 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
       if (settings.maxSentenceLength > 0 && sentence.length >= settings.maxSentenceLength) return;
       setSentence(prev => [...prev, item]);
-      playItemSound(item);
+      if (speak) playItemSound(item);
 
       // Optionally bounce back to the top of the board so the child always
       // re-orients from the same place. Core items are already board-scoped, so

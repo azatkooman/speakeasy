@@ -301,6 +301,23 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                    </p>
                 </div>
 
+                {/* Speak on tap. Off lets a child learn to bring the card to a person. */}
+                <div className="flex items-center justify-between gap-4">
+                    <div>
+                        <p className="font-bold text-slate-700">{t('modal.settings.speak_on_tap')}</p>
+                        <p className="text-xs text-slate-400 font-medium">{t('modal.settings.speak_on_tap_desc')}</p>
+                        {(settings.auditoryPreview || (settings.scan?.mode ?? 'off') !== 'off') && (
+                            <p className="mt-1 text-xs text-amber-600 font-medium">{t('modal.settings.speak_on_tap_note')}</p>
+                        )}
+                    </div>
+                    <button role="switch" aria-checked={settings.speakOnTap !== false} aria-label={t('modal.settings.speak_on_tap')}
+                        onClick={() => onUpdateSettings(prev => ({...prev, speakOnTap: prev.speakOnTap === false}))}
+                        className={`relative shrink-0 inline-flex h-9 w-16 items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none border-2 border-transparent ${settings.speakOnTap !== false ? 'bg-indigo-600' : 'bg-slate-300'}`}
+                    >
+                        <span className={`pointer-events-none inline-block h-7 w-7 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${settings.speakOnTap !== false ? 'translate-x-7' : 'translate-x-0'}`} />
+                    </button>
+                </div>
+
             </div>
           </section>
 
