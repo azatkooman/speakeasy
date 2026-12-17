@@ -9,7 +9,7 @@ export const Header: React.FC = () => {
   const { 
     setSearchQuery, setIsSearchActive,
     boardHistory, navigateBackBoard, 
-    isEditMode, setEditMode, t, learning
+    isEditMode, setEditMode, t, learning, setStepMapOpen
   } = useSpeakEasy();
 
   const unlockTimerRef = useRef<number | null>(null);
@@ -96,6 +96,13 @@ export const Header: React.FC = () => {
                 </div>
                 
                 <div className="flex items-center gap-3 relative">
+                    {/* Parent-only: where the child is in the learning steps. Opens the step map. */}
+                    {isEditMode && learning?.enabled && (
+                        <button type="button" onClick={() => setStepMapOpen(true)}
+                            className="px-3 py-2 rounded-full bg-primary/10 text-primary font-bold text-sm whitespace-nowrap active:scale-95 transition-transform">
+                            {t('learning.badge').replace('{n}', String(learning.step))}
+                        </button>
+                    )}
                     {/* Parent-only. Search opens an overlay and never disturbs the
                         board underneath, but it is still a parent's tool: it exists
                         to answer "where did I put that card". */}

@@ -35,6 +35,7 @@ const makeCtx = (extra: Record<string, unknown>) => {
     settings: { language: 'en', selectionMode: 'release', scan: { mode: 'rowColumn', rateMs: 1200, auto: false } },
     isEditMode: false, isSearchActive: false, currentFolderId: 'root', currentProfileId: 'p1',
     currentBoardId: 'b1', previewItemId: null, searchQuery: '', isPlaying: false, activeIndex: -1,
+    stepMapOpen: false, learning: undefined,
     t: (k: string) => k,
     selectItem: vi.fn(),
     ...extra,

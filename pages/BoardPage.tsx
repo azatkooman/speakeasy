@@ -5,10 +5,13 @@ import { Home, ChevronRight, CornerUpLeft, Plus, FolderPlus, ArrowLeft, ArrowRig
 import SentenceStrip from '../components/SentenceStrip.tsx';
 import LearningBoard, { learningScanStops } from '../components/learning/LearningBoard.tsx';
 import { useLearningCards } from '../utils/useLearningCards.ts';
-import { usesChildScreen, liveFavorites } from '../utils/learning.ts';
+import { usesChildScreen, liveFavorites, nextStep } from '../utils/learning.ts';
+import StepStartScreen from '../components/learning/StepStartScreen.tsx';
+import StepMap from '../components/learning/StepMap.tsx';
+import HelpPages from '../components/learning/HelpPages.tsx';
 import FolderCard from '../components/FolderCard.tsx';
 import { ROOT_FOLDER } from '../services/storage.ts';
-import { AACItem, Category } from '../types.ts';
+import { AACItem, Category, LearningStep } from '../types.ts';
 import { TranslationKey } from '../services/translations.ts';
 import { readHistory } from '../utils/history.ts';
 import { useSelectable, DEFAULT_DWELL_MS } from '../utils/useSelectable.ts';
@@ -57,8 +60,27 @@ export const BoardPage: React.FC = () => {
      profiles, currentProfileId, boards, currentBoardId,
      setSettings,
      setSearchQuery, setIsSearchActive, searchQuery, searchResults,
-     learning, updateLearning, tapLearningCard, isPlaying, activeIndex
+     learning, updateLearning, tapLearningCard, isPlaying, activeIndex, stepMapOpen, setStepMapOpen
   } = useSpeakEasy();
+
+  /** Which step's start screen is open, if any. */
+  const [startStep, setStartStep] = useState<LearningStep | null>(null);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const childName = profiles.find(p => p.id === currentProfileId)?.name ?? '';
+
+  /*
+   * A step's start screen opens by itself when the step changes, so the parent
+   * always meets the new step's guide. Not on app start or on switching child:
+   * only a change to this child's step counts.
+   */
+  const learningKeyRef = useRef<{ profile: string; key: string } | null>(null);
+  useEffect(() => {
+      const key = learning?.enabled ? String(learning.step) : 'off';
+      const prev = learningKeyRef.current;
+      learningKeyRef.current = { profile: currentProfileId, key };
+      if (!prev || prev.profile !== currentProfileId || prev.key === key) return;
+      if (learning?.enabled) setStartStep(learning.step);
+  }, [learning?.enabled, learning?.step, currentProfileId]);
 
   /*
    * Learning steps 1 to 4 replace the board area with a screen of only the
@@ -304,6 +326,7 @@ export const BoardPage: React.FC = () => {
   const isAnyModalOpen =
       isHistoryOpen || isCreateSelectionOpen || isCreateModalOpen || isFolderModalOpen ||
       isLinkBoardModalOpen || isSettingsOpen || isBoardsModalOpen || isProfileModalOpen ||
+      startStep !== null || stepMapOpen || isHelpOpen ||
       !!editOptionsItem || !!moveModalItem || !!itemToDelete || !!folderToDelete || !!formsCard || isKeyboardOpen;
 
   const scanner = useScanner({
@@ -886,6 +909,37 @@ export const BoardPage: React.FC = () => {
         }}
         t={t}
       />
+      {learning && startStep !== null && (
+        <StepStartScreen
+          isOpen
+          step={startStep}
+          current={learning.step}
+          childName={childName}
+          speakOnTap={settings.speakOnTap !== false}
+          speakNote={!!settings.auditoryPreview || (settings.scan?.mode ?? 'off') !== 'off'}
+          onToggleSpeak={(on) => setSettings(prev => ({ ...prev, speakOnTap: on }))}
+          onStart={() => setStartStep(null)}
+          onGoToStep={() => { updateLearning({ step: startStep, enabled: true }); setStartStep(null); }}
+          onNextStep={() => updateLearning({ step: nextStep(learning.step) })}
+          onSeeAllSteps={() => { setStartStep(null); setStepMapOpen(true); }}
+          onClose={() => setStartStep(null)}
+          t={t}
+        />
+      )}
+      {learning && (
+        <StepMap
+          isOpen={stepMapOpen}
+          current={learning.step}
+          enabled={learning.enabled}
+          onOpenStep={(s) => { setStepMapOpen(false); setStartStep(s); }}
+          onMoreHelp={() => { setStepMapOpen(false); setIsHelpOpen(true); }}
+          onShare={() => {}}
+          onToggleEnabled={() => { updateLearning({ enabled: !learning.enabled }); setStepMapOpen(false); }}
+          onClose={() => setStepMapOpen(false)}
+          t={t}
+        />
+      )}
+      <HelpPages isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} t={t} />
       <ConfirmationModal isOpen={!!itemToDelete || !!folderToDelete} onClose={() => { setItemToDelete(null); setFolderToDelete(null); }} onConfirm={() => { if(itemToDelete) deleteCard(itemToDelete).then(() => setItemToDelete(null)); else if(folderToDelete) deleteFolderObj(folderToDelete).then(() => setFolderToDelete(null)); }} isFolder={!!folderToDelete} t={t} />
     </>
   );
