@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { X, Monitor, Volume2, Grid, Languages, Sparkles, AlertTriangle, Home, Palette, Hand, ScanLine, BookPlus, Check, Download, Upload, Save } from 'lucide-react';
+import { X, Monitor, Volume2, Grid, Languages, Sparkles, AlertTriangle, Home, Palette, Hand, ScanLine, BookPlus, Check, Download, Upload, Save, ChevronRight } from 'lucide-react';
 import { AppSettings } from '../types';
 import { voiceService, listDeviceVoices, DeviceVoice } from '../services/voice';
 import { LANGUAGES, getLanguageOption } from '../utils/languages';
@@ -19,6 +19,8 @@ interface SettingsModalProps {
   railShown: boolean;
   onUpdateShowRail: (show: boolean) => void;
   currentBoardLabel?: string;
+  /** Opens the learning steps (the step map, or the guide if never set up). */
+  onOpenLearning: () => void;
   t: (key: any) => string;
 }
 
@@ -30,6 +32,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   onUpdateGridSize,
   railShown,
   onUpdateShowRail,
+  onOpenLearning,
   currentBoardLabel,
   t,
 }) => {
@@ -328,6 +331,16 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                 <h3>{t('modal.settings.behavior')}</h3>
              </div>
              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-6">
+                {/* Learning steps: a guide for children just starting with pictures. */}
+                <button type="button" onClick={onOpenLearning}
+                    className="w-full text-left flex items-center justify-between gap-3 bg-white rounded-2xl border-2 border-slate-200 p-3 hover:border-primary transition-colors">
+                    <span>
+                        <span className="block font-bold text-slate-700">{t('learning.settings_row')}</span>
+                        <span className="block text-xs text-slate-400 font-medium">{t('learning.settings_row_desc')}</span>
+                    </span>
+                    <ChevronRight size={20} className="text-slate-400 shrink-0" />
+                </button>
+
                 
                 {/* Max Length */}
                 <div>

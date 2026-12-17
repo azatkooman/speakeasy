@@ -16,7 +16,7 @@ const settings = { language: 'en', voiceRate: 1, voicePitch: 1, gridColumns: 'me
 const open = (railShown: boolean, onUpdateShowRail = vi.fn()) =>
   render(
     <SettingsModal isOpen onClose={vi.fn()} settings={settings} onUpdateSettings={vi.fn()}
-      onUpdateGridSize={vi.fn()} railShown={railShown} onUpdateShowRail={onUpdateShowRail} t={(k: string) => k} />,
+      onUpdateGridSize={vi.fn()} railShown={railShown} onUpdateShowRail={onUpdateShowRail} onOpenLearning={vi.fn()} t={(k: string) => k} />,
   );
 
 describe('the side column switch in Settings', () => {
@@ -36,7 +36,7 @@ describe('the side column switch in Settings', () => {
     const view = open(true, onUpdateShowRail);
     view.rerender(
       <SettingsModal isOpen onClose={vi.fn()} settings={settings} onUpdateSettings={vi.fn()}
-        onUpdateGridSize={vi.fn()} railShown={false} onUpdateShowRail={onUpdateShowRail} t={(k: string) => k} />,
+        onUpdateGridSize={vi.fn()} railShown={false} onUpdateShowRail={onUpdateShowRail} onOpenLearning={vi.fn()} t={(k: string) => k} />,
     );
     const sw = screen.getByRole('switch', { name: 'modal.settings.show_rail', hidden: true });
     expect(sw.getAttribute('aria-checked')).toBe('false');

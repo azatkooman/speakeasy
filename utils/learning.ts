@@ -79,3 +79,7 @@ export const speaksOnTap = (s: AppSettings): boolean =>
 
 export const nextStep = (step: LearningStep): LearningStep =>
   Math.min(step + 1, 6) as LearningStep;
+
+/** The one-time offer to families who had the app before learning steps. */
+export const shouldOfferLearning = (s: AppSettings, isEditMode: boolean): boolean =>
+  isEditMode && !s.learningOffered && !s.learning;

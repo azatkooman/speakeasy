@@ -87,7 +87,7 @@ describe('the speak on tap switch in Settings', () => {
     const { default: SettingsModal } = await import('../components/SettingsModal');
     render(
       <SettingsModal isOpen onClose={vi.fn()} settings={settings} onUpdateSettings={onUpdateSettings}
-        onUpdateGridSize={vi.fn()} railShown onUpdateShowRail={vi.fn()} t={(k: string) => k} />,
+        onUpdateGridSize={vi.fn()} railShown onUpdateShowRail={vi.fn()} onOpenLearning={vi.fn()} t={(k: string) => k} />,
     );
     return onUpdateSettings;
   };

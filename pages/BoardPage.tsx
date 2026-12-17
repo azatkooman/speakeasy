@@ -5,10 +5,13 @@ import { Home, ChevronRight, CornerUpLeft, Plus, FolderPlus, ArrowLeft, ArrowRig
 import SentenceStrip from '../components/SentenceStrip.tsx';
 import LearningBoard, { learningScanStops } from '../components/learning/LearningBoard.tsx';
 import { useLearningCards } from '../utils/useLearningCards.ts';
-import { usesChildScreen, liveFavorites, nextStep } from '../utils/learning.ts';
+import { usesChildScreen, liveFavorites, nextStep, shouldOfferLearning } from '../utils/learning.ts';
 import StepStartScreen from '../components/learning/StepStartScreen.tsx';
 import StepMap from '../components/learning/StepMap.tsx';
 import HelpPages from '../components/learning/HelpPages.tsx';
+import LearningQuestion from '../components/learning/LearningQuestion.tsx';
+import Walkthrough from '../components/learning/Walkthrough.tsx';
+import LearningOfferCard from '../components/learning/LearningOfferCard.tsx';
 import FolderCard from '../components/FolderCard.tsx';
 import { ROOT_FOLDER } from '../services/storage.ts';
 import { AACItem, Category, LearningStep } from '../types.ts';
@@ -60,8 +63,28 @@ export const BoardPage: React.FC = () => {
      profiles, currentProfileId, boards, currentBoardId,
      setSettings,
      setSearchQuery, setIsSearchActive, searchQuery, searchResults,
-     learning, updateLearning, tapLearningCard, isPlaying, activeIndex, stepMapOpen, setStepMapOpen
+     learning, updateLearning, tapLearningCard, isPlaying, activeIndex, stepMapOpen, setStepMapOpen, markLearningOffered
   } = useSpeakEasy();
+
+  /** The question asked right after a child's profile is made. */
+  const [askLearning, setAskLearning] = useState(false);
+  /** The first-time guide, or just its favorites page; picks survive a detour to make a card. */
+  const [walkthrough, setWalkthrough] = useState<{ favoritesOnly: boolean; picks: string[] } | null>(null);
+  const resumeWalkthroughRef = useRef<{ favoritesOnly: boolean; picks: string[] } | null>(null);
+  const openGuide = (favoritesOnly: boolean) =>
+      setWalkthrough({ favoritesOnly, picks: learning?.favoriteIds ?? [] });
+  /** Make a card from the favorites page: put the guide away, make the card at home, come back. */
+  const makeCardFromGuide = (picks: string[]) => {
+      resumeWalkthroughRef.current = { favoritesOnly: true, picks };
+      setWalkthrough(null);
+      navigateToFolder(ROOT_FOLDER);
+      setEditingItem(null);
+      setIsCreateModalOpen(true);
+  };
+  const finishGuide = (favoriteIds: string[]) => {
+      updateLearning({ enabled: true, favoriteIds, step: learning?.step ?? 1 });
+      setWalkthrough(null);
+  };
 
   /** Which step's start screen is open, if any. */
   const [startStep, setStartStep] = useState<LearningStep | null>(null);
@@ -326,7 +349,7 @@ export const BoardPage: React.FC = () => {
   const isAnyModalOpen =
       isHistoryOpen || isCreateSelectionOpen || isCreateModalOpen || isFolderModalOpen ||
       isLinkBoardModalOpen || isSettingsOpen || isBoardsModalOpen || isProfileModalOpen ||
-      startStep !== null || stepMapOpen || isHelpOpen ||
+      startStep !== null || stepMapOpen || isHelpOpen || askLearning || !!walkthrough ||
       !!editOptionsItem || !!moveModalItem || !!itemToDelete || !!folderToDelete || !!formsCard || isKeyboardOpen;
 
   const scanner = useScanner({
@@ -505,7 +528,7 @@ export const BoardPage: React.FC = () => {
           learning={learning!}
           favorites={liveFavorites(learning!, library)}
           onUpdate={updateLearning}
-          onPickFavorites={() => { setEditingItem(null); setIsCreateModalOpen(true); }}
+          onPickFavorites={() => openGuide(true)}
           selectionMode={settings.selectionMode || 'release'}
           dwellMs={settings.dwellMs || DEFAULT_DWELL_MS}
           t={t}
@@ -837,10 +860,13 @@ export const BoardPage: React.FC = () => {
 
       <HistoryModal isOpen={isHistoryOpen} onClose={() => setIsHistoryOpen(false)} entries={isHistoryOpen ? readHistory(currentProfileId) : []} library={library} onSelectSentence={setSentenceFromHistory} t={t} />
       <CreateSelectionModal isOpen={isCreateSelectionOpen} onClose={() => setIsCreateSelectionOpen(false)} onSelectCard={() => { setIsCreateSelectionOpen(false); setEditingItem(null); setIsCreateModalOpen(true); }} onSelectFolder={() => { setIsCreateSelectionOpen(false); setEditingFolder(null); setIsFolderModalOpen(true); }} onSelectLink={() => { setIsCreateSelectionOpen(false); setIsLinkBoardModalOpen(true); }} t={t} />
-      <CreateCardModal railShown={railShown} voiceRate={settings.voiceRate} voicePitch={settings.voicePitch} speechVoiceLang={settings.speechVoiceLang} isOpen={isCreateModalOpen} onClose={() => { setIsCreateModalOpen(false); setEditingItem(null); }} onSave={(d) => saveCard(d, editingItem?.id)} editItem={editingItem} t={t} language={settings.language} currentFolderName={currentFolderId === ROOT_FOLDER ? t('app.home_folder') : categories.find(c => c.id === currentFolderId)?.label} />
+      <CreateCardModal railShown={railShown} voiceRate={settings.voiceRate} voicePitch={settings.voicePitch} speechVoiceLang={settings.speechVoiceLang} isOpen={isCreateModalOpen} onClose={() => {
+          setIsCreateModalOpen(false); setEditingItem(null);
+          if (resumeWalkthroughRef.current) { setWalkthrough(resumeWalkthroughRef.current); resumeWalkthroughRef.current = null; }
+      }} onSave={(d) => saveCard(d, editingItem?.id)} editItem={editingItem} t={t} language={settings.language} currentFolderName={currentFolderId === ROOT_FOLDER ? t('app.home_folder') : categories.find(c => c.id === currentFolderId)?.label} />
       <FolderModal isOpen={isFolderModalOpen} onClose={() => { setIsFolderModalOpen(false); setEditingFolder(null); }} onSave={(l, c, i) => saveFolderObj(l, c, i, editingFolder)} editFolder={editingFolder} t={t} language={settings.language} />
       <LinkBoardModal isOpen={isLinkBoardModalOpen} onClose={() => setIsLinkBoardModalOpen(false)} onSave={saveLinkBoard} boards={boards} currentBoardId={currentBoardId} t={t} />
-      <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} settings={settings} onUpdateSettings={setSettings} onUpdateGridSize={setBoardGridSize} railShown={railShown} onUpdateShowRail={setBoardShowRail} currentBoardLabel={boards.find(b => b.id === currentBoardId)?.label} t={t} />
+      <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} settings={settings} onUpdateSettings={setSettings} onUpdateGridSize={setBoardGridSize} railShown={railShown} onUpdateShowRail={setBoardShowRail} onOpenLearning={() => { setIsSettingsOpen(false); if (learning) setStepMapOpen(true); else openGuide(false); }} currentBoardLabel={boards.find(b => b.id === currentBoardId)?.label} t={t} />
       <BoardsModal isOpen={isBoardsModalOpen} onClose={() => setIsBoardsModalOpen(false)} boards={boards} currentBoardId={currentBoardId} onSwitchBoard={switchBoard} onCreateBoard={createBoard} onDeleteBoard={removeBoard} onUpdateBoard={updateBoard} t={t} />
       <ProfileSelectionModal 
         isOpen={isProfileModalOpen} 
@@ -848,7 +874,7 @@ export const BoardPage: React.FC = () => {
         profiles={profiles} 
         currentProfileId={currentProfileId} 
         onSelectProfile={switchProfile} 
-        onCreateProfile={createProfile} 
+        onCreateProfile={async (name, age, color) => { await createProfile(name, age, color); setAskLearning(true); }} 
         onUpdateProfile={updateProfile} 
         onDeleteProfile={removeProfile} 
         t={t} 
@@ -940,6 +966,31 @@ export const BoardPage: React.FC = () => {
         />
       )}
       <HelpPages isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} t={t} />
+      <LearningQuestion
+        isOpen={askLearning && !isProfileModalOpen}
+        childName={childName}
+        onYes={() => { setAskLearning(false); markLearningOffered(); openGuide(false); }}
+        onNo={() => { setAskLearning(false); markLearningOffered(); }}
+        t={t}
+      />
+      <Walkthrough
+        isOpen={!!walkthrough}
+        childName={childName}
+        cards={walkthrough ? library.filter(i => !i.linkedBoardId) : []}
+        initialFavoriteIds={walkthrough?.picks ?? []}
+        startOnFavorites={walkthrough?.favoritesOnly}
+        onMakeCard={makeCardFromGuide}
+        onFinish={finishGuide}
+        onClose={() => setWalkthrough(null)}
+        t={t}
+      />
+      {shouldOfferLearning(settings, isEditMode) && !isAnyModalOpen && (
+        <LearningOfferCard
+          onOpen={() => { markLearningOffered(); openGuide(false); }}
+          onLater={markLearningOffered}
+          t={t}
+        />
+      )}
       <ConfirmationModal isOpen={!!itemToDelete || !!folderToDelete} onClose={() => { setItemToDelete(null); setFolderToDelete(null); }} onConfirm={() => { if(itemToDelete) deleteCard(itemToDelete).then(() => setItemToDelete(null)); else if(folderToDelete) deleteFolderObj(folderToDelete).then(() => setFolderToDelete(null)); }} isFolder={!!folderToDelete} t={t} />
     </>
   );
