@@ -1,6 +1,23 @@
 import path from 'path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
+import { GUIDE_LANGS, renderGuideHtml } from './utils/guideHtml';
+
+/**
+ * The printable learning-steps guide, one static page per language at
+ * /guide/<lang>/, built from the app's own translation strings so the two
+ * never drift. Specialists open, print or save it as PDF from a link.
+ */
+const guidePages = (): Plugin => ({
+  name: 'speakeasy-guide-pages',
+  apply: 'build',
+  generateBundle() {
+    for (const lang of GUIDE_LANGS) {
+      this.emitFile({ type: 'asset', fileName: `guide/${lang}/index.html`, source: renderGuideHtml(lang) });
+    }
+  },
+});
 
 export default defineConfig(() => {
     return {
@@ -8,7 +25,7 @@ export default defineConfig(() => {
         port: 3000,
         host: '0.0.0.0',
       },
-      plugins: [react()],
+      plugins: [react(), guidePages()],
       /*
        * No `define` for an API key here, deliberately.
        *

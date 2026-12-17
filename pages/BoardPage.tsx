@@ -12,6 +12,7 @@ import HelpPages from '../components/learning/HelpPages.tsx';
 import LearningQuestion from '../components/learning/LearningQuestion.tsx';
 import Walkthrough from '../components/learning/Walkthrough.tsx';
 import LearningOfferCard from '../components/learning/LearningOfferCard.tsx';
+import { shareGuide } from '../utils/shareGuide.ts';
 import FolderCard from '../components/FolderCard.tsx';
 import { ROOT_FOLDER } from '../services/storage.ts';
 import { AACItem, Category, LearningStep } from '../types.ts';
@@ -959,7 +960,7 @@ export const BoardPage: React.FC = () => {
           enabled={learning.enabled}
           onOpenStep={(s) => { setStepMapOpen(false); setStartStep(s); }}
           onMoreHelp={() => { setStepMapOpen(false); setIsHelpOpen(true); }}
-          onShare={() => {}}
+          onShare={() => { void shareGuide(settings.language); }}
           onToggleEnabled={() => { updateLearning({ enabled: !learning.enabled }); setStepMapOpen(false); }}
           onClose={() => setStepMapOpen(false)}
           t={t}
