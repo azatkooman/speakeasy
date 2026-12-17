@@ -91,7 +91,7 @@ describe('the step map', () => {
   afterEach(cleanup);
 
   const map = (enabled = true) => {
-    const props = { onOpenStep: vi.fn(), onMoreHelp: vi.fn(), onShare: vi.fn(), onToggleEnabled: vi.fn(), onEditFavorites: vi.fn(), onClose: vi.fn() };
+    const props = { onOpenStep: vi.fn(), onMoreHelp: vi.fn(), onShare: vi.fn(), onToggleEnabled: vi.fn(), onEditFavorites: vi.fn(), onHowItWorks: vi.fn(), onClose: vi.fn() };
     render(<StepMap isOpen current={3} enabled={enabled} t={t} {...props} />);
     return props;
   };
@@ -103,6 +103,12 @@ describe('the step map', () => {
     expect(rows[2].getAttribute('aria-current')).toBe('step');
     fireEvent.click(rows[0]);
     expect(onOpenStep).toHaveBeenCalledWith(1);
+  });
+
+  it('opens the how-it-works guide again at any time', () => {
+    const { onHowItWorks } = map();
+    fireEvent.click(screen.getByRole('button', { name: 'learning.intro1.title' }));
+    expect(onHowItWorks).toHaveBeenCalled();
   });
 
   it('lets the parent change favorites at any time', () => {

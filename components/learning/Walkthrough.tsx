@@ -54,7 +54,9 @@ const Walkthrough: React.FC<WalkthroughProps> = ({
   const onFavorites = page === last;
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} label={t(introKey(page, 'title'))}
+    // Not closed by a tap outside or Escape: a parent dismissed it by accident
+    // and had no obvious way back. Close is an explicit link below.
+    <Dialog isOpen={isOpen} onClose={onClose} dismissible={false} label={t(introKey(page, 'title'))}
       panelClassName="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
       <div className="p-5 sm:p-6 flex flex-col gap-3 min-h-0 overflow-y-auto">
         <div className="flex justify-center gap-1.5" aria-hidden="true">
@@ -95,9 +97,12 @@ const Walkthrough: React.FC<WalkthroughProps> = ({
               className="flex-[2] py-3 rounded-2xl bg-primary text-white font-bold shadow-md">{t('learning.next')}</button>
           )}
         </div>
-        {!onFavorites && (
-          <button type="button" onClick={() => setPage(last)} className="py-2 text-slate-500 font-bold text-sm">{t('learning.skip')}</button>
-        )}
+        <div className="flex justify-center gap-6">
+          {!onFavorites && (
+            <button type="button" onClick={() => setPage(last)} className="py-2 text-slate-500 font-bold text-sm">{t('learning.skip')}</button>
+          )}
+          <button type="button" onClick={onClose} className="py-2 text-slate-400 font-bold text-sm">{t('common.close')}</button>
+        </div>
       </div>
     </Dialog>
   );

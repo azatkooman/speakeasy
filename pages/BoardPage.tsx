@@ -963,6 +963,7 @@ export const BoardPage: React.FC = () => {
           onShare={() => { void shareGuide(settings.language); }}
           onToggleEnabled={() => { updateLearning({ enabled: !learning.enabled }); setStepMapOpen(false); }}
           onEditFavorites={() => { setStepMapOpen(false); openGuide(true); }}
+          onHowItWorks={() => { setStepMapOpen(false); openGuide(false); }}
           onClose={() => setStepMapOpen(false)}
           t={t}
         />

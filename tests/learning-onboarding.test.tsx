@@ -53,6 +53,16 @@ describe('the walkthrough', () => {
     return onFinish;
   };
 
+  it('does not close on Escape or a tap outside, only on Close', () => {
+    const onClose = vi.fn();
+    walk({ onClose });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.querySelector('.absolute.inset-0[aria-hidden="true"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it('goes through the pages with Next and Back', () => {
     walk();
     expect(screen.getByText('learning.intro1.title')).toBeTruthy();

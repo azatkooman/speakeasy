@@ -13,13 +13,15 @@ interface StepMapProps {
   onShare: () => void;
   onToggleEnabled: () => void;
   onEditFavorites: () => void;
+  /** Opens the first-time guide again, to reread how it works. */
+  onHowItWorks: () => void;
   onClose: () => void;
   t: (k: TranslationKey) => string;
 }
 
 /** All six steps at a glance. Any step can be opened; the way out is always here. */
 const StepMap: React.FC<StepMapProps> = ({
-  isOpen, current, enabled, onOpenStep, onMoreHelp, onShare, onToggleEnabled, onEditFavorites, onClose, t,
+  isOpen, current, enabled, onOpenStep, onMoreHelp, onShare, onToggleEnabled, onEditFavorites, onHowItWorks, onClose, t,
 }) => {
   if (!isOpen) return null;
   return (
@@ -46,7 +48,10 @@ const StepMap: React.FC<StepMapProps> = ({
         </ol>
       </div>
       <div className="p-4 border-t border-slate-100 flex flex-col gap-2">
-        <button type="button" onClick={onEditFavorites} className="w-full py-3 rounded-2xl bg-primary/10 text-primary font-bold">{t('learning.edit_favorites')}</button>
+        <div className="flex gap-2">
+          <button type="button" onClick={onHowItWorks} className="flex-1 py-3 rounded-2xl bg-primary/10 text-primary font-bold">{t('learning.intro1.title')}</button>
+          <button type="button" onClick={onEditFavorites} className="flex-1 py-3 rounded-2xl bg-primary/10 text-primary font-bold">{t('learning.edit_favorites')}</button>
+        </div>
         <div className="flex gap-2">
           <button type="button" onClick={onMoreHelp} className="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold">{t('learning.more_help')}</button>
           <button type="button" onClick={onShare} className="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold">{t('learning.share_guide')}</button>
