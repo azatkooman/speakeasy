@@ -136,6 +136,24 @@ describe('round trip', () => {
     expect(cats.find(c => c.label === 'Fruit')?.slot).toBe(5);
   });
 
+  it('restored learning favorites point at the restored cards', async () => {
+    const { storage, backup } = await load();
+    await seed(storage);
+    const p1 = (await storage.getAllProfiles()).find(p => p.id === 'p1')!;
+    await storage.saveProfile({ ...p1, settings: { ...p1.settings!, learning: {
+      enabled: true, step: 3, favoriteIds: ['i2', 'gone', 'i3'], shownId: 'i3', choiceCount: 2, shuffle: true,
+    } } });
+    const { backup: file } = await backup.exportProfile('p1');
+    const result = await backup.importProfile(backup.parseBackup(backup.serializeBackup(file)));
+
+    const items = await storage.getAllItems(result.profileId);
+    const idOf = (label: string) => items.find(i => i.label === label)!.id;
+    const learning = (await storage.getAllProfiles()).find(p => p.id === result.profileId)!.settings!.learning!;
+    expect(learning.favoriteIds).toEqual([idOf('my photo'), idOf('more')]);
+    expect(learning.shownId).toBe(idOf('more'));
+    expect(learning.step).toBe(3);
+  });
+
   it('keeps a board whose side column is hidden hidden', async () => {
     const { storage, result } = await roundTrip();
     const boards = await storage.getAllBoards(result.profileId);

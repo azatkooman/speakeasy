@@ -282,6 +282,18 @@ export const importProfile = async (backup: BackupFile): Promise<ImportResult> =
     parentId: mapCategory(c.parentId),
   }));
 
+  const itemMap = new Map<string, string>(backup.items.map(i => [i.id, crypto.randomUUID()]));
+
+  // Learning favorites name cards by id; point them at the restored cards.
+  const learning = profile.settings?.learning;
+  if (profile.settings && learning) {
+      const favoriteIds = learning.favoriteIds
+          .map(id => itemMap.get(id))
+          .filter((id): id is string => !!id);
+      const shownId = learning.shownId ? itemMap.get(learning.shownId) : undefined;
+      profile.settings = { ...profile.settings, learning: { ...learning, favoriteIds, shownId } };
+  }
+
   let droppedLinks = 0;
   const items: AACItem[] = backup.items.map(i => {
     let linkedBoardId = i.linkedBoardId;
@@ -293,7 +305,7 @@ export const importProfile = async (backup: BackupFile): Promise<ImportResult> =
     }
     return {
       ...i,
-      id: crypto.randomUUID(),
+      id: itemMap.get(i.id)!,
       profileId: newProfileId,
       boardId: boardMap.get(i.boardId)!,
       category: mapCategory(i.category) ?? ROOT_FOLDER,

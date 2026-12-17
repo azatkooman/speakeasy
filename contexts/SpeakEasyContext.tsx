@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { exportProfile, importProfile, parseBackup, serializeBackup, backupFilename, ImportResult } from '../services/backup';
 import { saveTextFile, readTextFile } from '../utils/fileTransfer';
-import { AACItem, Category, Board, ChildProfile, AppSettings, ColorTheme, GridSize, SearchHit } from '../types.ts';
+import { AACItem, Category, Board, ChildProfile, AppSettings, ColorTheme, GridSize, SearchHit, LearningState } from '../types.ts';
 import { TranslationKey, getTranslation } from '../services/translations.ts';
 import { 
   getAllItems, getAllCategories, getAllBoards, getAllProfiles,
@@ -19,7 +19,7 @@ import { sayItem } from '../services/sayItem.ts';
 import { slotForNewCard, keepLabelKey } from '../utils/cardSave.ts';
 import { pushHistory, clearHistory, isLegacyWord, HistoryEntry } from '../utils/history.ts';
 import { CORE_RAIL, FOLDER_VOCAB, VocabEntry, vocabSpokenForm } from '../utils/starterVocabulary.ts';
-import { speaksOnTap } from '../utils/learning.ts';
+import { speaksOnTap, DEFAULT_LEARNING } from '../utils/learning.ts';
 import { planGridMove, planCoreMove, placeInSlots } from '../utils/reorder.ts';
 
 /** Debounce for persisting settings. Range controls fire on every pixel of a drag. */
@@ -123,6 +123,20 @@ interface SpeakEasyContextType {
   clearSentence: () => void;
   playSentence: () => Promise<void>;
   setSentenceFromHistory: (entry: HistoryEntry) => void;
+
+  /** This child's learning steps. Missing means they were never set up. */
+  learning: LearningState | undefined;
+  /** Change this child's learning steps; starts from the defaults if there are none. */
+  updateLearning: (patch: Partial<LearningState>) => void;
+  /** The parent answered the learning question or offer for this child. */
+  markLearningOffered: () => void;
+  /**
+   * A tap on a card in learning steps 1 to 3. It may speak (see speaksOnTap)
+   * but never builds a sentence: at this stage the picture is the request.
+   */
+  tapLearningCard: (item: AACItem) => void;
+  stepMapOpen: boolean;
+  setStepMapOpen: (open: boolean) => void;
 }
 
 const SpeakEasyContext = createContext<SpeakEasyContextType | undefined>(undefined);
@@ -1193,6 +1207,18 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
    * it, a second activation on the same card adds it. A card stays armed for a
    * few seconds so a slow user is not forced to rush the second press.
    */
+  const [stepMapOpen, setStepMapOpen] = useState(false);
+
+  const updateLearning = (patch: Partial<LearningState>) =>
+      handleSetSettings(prev => ({ ...prev, learning: { ...(prev.learning ?? DEFAULT_LEARNING), ...patch } }));
+
+  const markLearningOffered = () => handleSetSettings(prev => ({ ...prev, learningOffered: true }));
+
+  const tapLearningCard = (item: AACItem) => {
+      if (isPlaying || !speaksOnTap(settings)) return;
+      playItemSound(item);
+  };
+
   const selectItem = (item: AACItem) => {
       if (isPlaying) return;
       // Board links navigate; previewing one would be meaningless.
@@ -1365,7 +1391,8 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       switchProfile, switchBoard, navigateToFolder, navigateBackFolder, navigateBackBoard,
       createProfile, updateProfile, removeProfile, createBoard, updateBoard, removeBoard, setBoardGridSize, railShown, setBoardShowRail,
       saveCard, saveFolderObj, saveLinkBoard, deleteCard, deleteFolderObj, reorderCore, moveGridItemToSlot, moveCoreItemToIndex, addStarterVocabulary, exportCurrentProfile, importProfileFile, reorderGrid, moveItemToFolder,
-      selectItem, addTypedWord, vocabulary, previewItemId, addToSentence, removeFromSentence, removeLastFromSentence, clearSentence, playSentence, setSentenceFromHistory
+      selectItem, addTypedWord, vocabulary, previewItemId, addToSentence, removeFromSentence, removeLastFromSentence, clearSentence, playSentence, setSentenceFromHistory,
+      learning: settings.learning, updateLearning, markLearningOffered, tapLearningCard, stepMapOpen, setStepMapOpen
   };
 
   return <SpeakEasyContext.Provider value={value}>{children}</SpeakEasyContext.Provider>;
