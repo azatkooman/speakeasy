@@ -50,6 +50,14 @@ describe('a step start screen', () => {
     expect(onNextStep).toHaveBeenCalledTimes(1);
   });
 
+  it('the check question takes over the bottom bar, so it is never scrolled out of sight', () => {
+    start(3, 3);
+    fireEvent.click(screen.getByRole('button', { name: 'learning.next_step' }));
+    expect(screen.queryByRole('button', { name: 'learning.start' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'learning.see_all' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'learning.check_yes' })).toBeTruthy();
+  });
+
   it('an earlier step offers Go to this step with no question', () => {
     const { onGoToStep } = start(1, 3);
     expect(screen.queryByRole('button', { name: 'learning.next_step' })).toBeNull();

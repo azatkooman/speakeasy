@@ -77,7 +77,11 @@ const StepStartScreen: React.FC<StepStartScreenProps> = ({
           </div>
         )}
 
-        {phase === 'check' && (
+      </div>
+
+      {/* The bottom bar always shows, so the check question and its answers do too. */}
+      <div className="p-4 border-t border-slate-100 flex flex-col gap-2">
+        {phase === 'check' ? (
           <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3 flex flex-col gap-3">
             <p className="font-bold text-amber-900">{withName(stepKey(step, 'check'))}</p>
             <div className="flex gap-2">
@@ -87,16 +91,11 @@ const StepStartScreen: React.FC<StepStartScreenProps> = ({
                 className="flex-1 py-3 rounded-xl bg-white border-2 border-slate-200 text-slate-700 font-bold">{t('learning.check_no')}</button>
             </div>
           </div>
-        )}
-        {phase === 'notYet' && <p className="text-slate-600 font-medium text-center">{t('learning.not_yet')}</p>}
-      </div>
-
-      <div className="p-4 border-t border-slate-100 flex flex-col gap-2">
-        {isCurrent ? (
+        ) : isCurrent ? (
           <div className="flex gap-2">
             <button type="button" onClick={onStart}
               className="flex-1 py-3 rounded-2xl bg-primary text-white font-bold shadow-md active:scale-95 transition-transform">{t('learning.start')}</button>
-            {step < 6 && phase !== 'check' && (
+            {step < 6 && (
               <button type="button" onClick={() => setPhase('check')}
                 className="flex-1 py-3 rounded-2xl bg-white border-2 border-slate-200 text-slate-700 font-bold active:scale-95 transition-transform">{t('learning.next_step')}</button>
             )}
@@ -105,7 +104,8 @@ const StepStartScreen: React.FC<StepStartScreenProps> = ({
           <button type="button" onClick={onGoToStep}
             className="w-full py-3 rounded-2xl bg-primary text-white font-bold shadow-md active:scale-95 transition-transform">{t('learning.go_to_step')}</button>
         )}
-        <button type="button" onClick={onSeeAllSteps} className="py-2 text-slate-500 font-bold text-sm">{t('learning.see_all')}</button>
+        {phase === 'notYet' && <p className="text-slate-600 font-medium text-center text-sm">{t('learning.not_yet')}</p>}
+        {phase !== 'check' && <button type="button" onClick={onSeeAllSteps} className="py-2 text-slate-500 font-bold text-sm">{t('learning.see_all')}</button>}
       </div>
     </Dialog>
   );

@@ -32,11 +32,11 @@ const StepMap: React.FC<StepMapProps> = ({
             return (
               <li key={s}>
                 <button type="button" data-step={s} aria-current={isCurrent ? 'step' : undefined} onClick={() => onOpenStep(s)}
-                  className={`w-full text-left flex items-center gap-3 p-3 rounded-2xl border-2 transition-colors ${isCurrent ? 'border-primary bg-primary/5' : 'border-slate-200 bg-white hover:border-slate-300'}`}>
+                  className={`w-full text-left flex items-center gap-3 px-3 py-2 rounded-2xl border-2 transition-colors ${isCurrent ? 'border-primary bg-primary/5' : 'border-slate-200 bg-white hover:border-slate-300'}`}>
                   <span className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center font-extrabold ${isCurrent ? 'bg-primary text-white' : 'bg-slate-100 text-slate-600'}`}>{s}</span>
                   <span className="flex flex-col">
                     <span className="font-bold text-slate-800">{t(stepKey(s, 'name'))}</span>
-                    <span className="text-xs text-slate-500 font-medium line-clamp-2">{t(stepKey(s, 'goal'))}</span>
+                    <span className="text-xs text-slate-500 font-medium line-clamp-1">{t(stepKey(s, 'goal'))}</span>
                   </span>
                 </button>
               </li>
