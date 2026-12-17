@@ -13,6 +13,8 @@ interface WalkthroughProps {
   initialFavoriteIds: string[];
   /** Open on the favorites page, skipping the intro. */
   startOnFavorites?: boolean;
+  /** Changing favorites for a child already in the steps: the button saves, it does not restart. */
+  isRepick?: boolean;
   onMakeCard: (picks: string[]) => void;
   onFinish: (favoriteIds: string[]) => void;
   onClose: () => void;
@@ -34,7 +36,7 @@ const PICTURE: Record<IntroPage, string> = {
  * to skip straight to favorites for a parent who already knows this.
  */
 const Walkthrough: React.FC<WalkthroughProps> = ({
-  isOpen, childName, cards, initialFavoriteIds, startOnFavorites, onMakeCard, onFinish, onClose, t,
+  isOpen, childName, cards, initialFavoriteIds, startOnFavorites, isRepick, onMakeCard, onFinish, onClose, t,
 }) => {
   const last = INTRO_PAGES[INTRO_PAGES.length - 1];
   const [page, setPage] = useState<IntroPage>(startOnFavorites ? last : 1);
@@ -87,7 +89,7 @@ const Walkthrough: React.FC<WalkthroughProps> = ({
           )}
           {onFavorites ? (
             <button type="button" disabled={picks.length === 0} onClick={() => onFinish(picks)}
-              className="flex-[2] py-3 rounded-2xl bg-primary text-white font-bold shadow-md disabled:opacity-40">{t('learning.finish')}</button>
+              className="flex-[2] py-3 rounded-2xl bg-primary text-white font-bold shadow-md disabled:opacity-40">{t(isRepick ? 'learning.save' : 'learning.finish')}</button>
           ) : (
             <button type="button" onClick={() => setPage((page + 1) as IntroPage)}
               className="flex-[2] py-3 rounded-2xl bg-primary text-white font-bold shadow-md">{t('learning.next')}</button>

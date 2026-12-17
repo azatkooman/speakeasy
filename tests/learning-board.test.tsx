@@ -126,8 +126,18 @@ describe('the learning screen', () => {
     cleanup();
     const { onPickFavorites } = board({ cards: [], isEditMode: true });
     expect(screen.getByText('learning.need_favorites')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'learning.make_card' }));
+    fireEvent.click(screen.getByRole('button', { name: 'learning.pick_favorites' }));
     expect(onPickFavorites).toHaveBeenCalled();
+  });
+
+  it('step 3 asks the parent for more favorites when there are fewer than the cards to choose from', () => {
+    const { onPickFavorites } = board({ step: 3, cards: lib.slice(0, 1), isEditMode: true, learning: L({ step: 3, choiceCount: 3 }) });
+    expect(screen.getByText('learning.need_more')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'learning.pick_favorites' }));
+    expect(onPickFavorites).toHaveBeenCalled();
+    cleanup();
+    board({ step: 3, cards: lib.slice(0, 1), isEditMode: false, learning: L({ step: 3, choiceCount: 3 }) });
+    expect(screen.queryByText('learning.need_more')).toBeNull();
   });
 });
 

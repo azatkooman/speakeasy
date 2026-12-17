@@ -80,6 +80,13 @@ describe('the walkthrough', () => {
     expect(onFinish).toHaveBeenCalledWith(['cake', 'apple']);
   });
 
+  it('changing favorites later says Save, not Start step 1', () => {
+    const onFinish = walk({ startOnFavorites: true, isRepick: true, initialFavoriteIds: ['ball'] });
+    expect(screen.queryByRole('button', { name: 'learning.finish' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'learning.save' }));
+    expect(onFinish).toHaveBeenCalledWith(['ball']);
+  });
+
   it('can open straight on favorites with the current picks', () => {
     const onFinish = walk({ startOnFavorites: true, initialFavoriteIds: ['ball'] });
     fireEvent.click(screen.getByRole('button', { name: 'learning.finish' }));

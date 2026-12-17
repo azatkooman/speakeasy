@@ -83,7 +83,7 @@ const LearningBoard: React.FC<LearningBoardProps> = ({
             <p className="text-slate-600 font-bold text-lg">{t('learning.need_favorites')}</p>
             <button type="button" onClick={onPickFavorites}
               className="px-5 py-3 rounded-2xl bg-primary text-white font-bold shadow-md active:scale-95 transition-transform">
-              {t('learning.make_card')}
+              {t('learning.pick_favorites')}
             </button>
           </div>
         )
@@ -130,6 +130,16 @@ const LearningBoard: React.FC<LearningBoardProps> = ({
               </button>
             );
           })}
+        </div>
+      )}
+
+      {isEditMode && step === 3 && cards.length > 0 && cards.length < learning.choiceCount && (
+        <div className="flex flex-col items-center gap-2 text-center max-w-sm">
+          <p className="text-slate-600 font-bold">{t('learning.need_more').replace(/\{n\}/g, String(learning.choiceCount))}</p>
+          <button type="button" onClick={onPickFavorites}
+            className="px-4 py-2 rounded-2xl bg-primary text-white font-bold shadow-md active:scale-95 transition-transform">
+            {t('learning.pick_favorites')}
+          </button>
         </div>
       )}
 

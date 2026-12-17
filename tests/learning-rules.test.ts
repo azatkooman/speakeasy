@@ -3,7 +3,7 @@ import type { AACItem, AppSettings } from '../types';
 import {
   DEFAULT_LEARNING, I_WANT_KEY, BUILT_IN_I_WANT_ID,
   liveFavorites, shownFavorite, choiceCards, shuffleOrder, findIWantCard, builtInIWant,
-  speaksOnTap, usesChildScreen, nextStep,
+  speaksOnTap, usesChildScreen, nextStep, favoritePicks,
 } from '../utils/learning';
 import { SEED_PICTOGRAMS } from '../utils/seedPictograms';
 
@@ -15,6 +15,12 @@ describe('learning step rules', () => {
   it('drops favorites whose card was deleted, keeping order', () => {
     const l = { ...DEFAULT_LEARNING, favoriteIds: ['a', 'gone', 'b'] };
     expect(liveFavorites(l, [card('b'), card('a')]).map(c => c.id)).toEqual(['a', 'b']);
+  });
+
+  it('the picker starts from favorites that still exist, so deleted ones never fill it up', () => {
+    const l = { ...DEFAULT_LEARNING, favoriteIds: ['g1', 'a', 'g2', 'g3', 'g4'] };
+    expect(favoritePicks(l, [card('a')])).toEqual(['a']);
+    expect(favoritePicks(undefined, [card('a')])).toEqual([]);
   });
 
   it('shows the chosen favorite, or the first live one when it was deleted', () => {

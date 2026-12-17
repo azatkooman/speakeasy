@@ -33,6 +33,15 @@ describe('learning steps copy', () => {
         expect(getTranslation(lang, stepKey(s, 'do')), `${lang} step ${s}`).not.toBe(getTranslation('en', stepKey(s, 'do')));
   });
 
+  it('check questions read right for a girl or a boy', () => {
+    for (const s of STEPS) {
+      expect(getTranslation('ru', stepKey(s, 'check')), `ru ${s}`).not.toMatch(/(^|\s)сам(\s|,|\?)/);
+      expect(getTranslation('fr', stepKey(s, 'check')), `fr ${s}`).not.toMatch(/-t-il|\bseul\b|\blui-même\b/);
+      expect(getTranslation('es', stepKey(s, 'check')), `es ${s}`).not.toMatch(/\bsolo\b/);
+    }
+    expect(getTranslation('ru', 'learning.intro3.body')).not.toContain('Речь это');
+  });
+
   it('covers all 6 steps, 5 intro pages and 5 help topics', () => {
     expect(STEPS).toEqual([1, 2, 3, 4, 5, 6]);
     expect(HELP_TOPICS).toEqual(['help', 'break', 'no', 'wait', 'backup']);

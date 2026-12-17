@@ -5,7 +5,7 @@ import { Home, ChevronRight, CornerUpLeft, Plus, FolderPlus, ArrowLeft, ArrowRig
 import SentenceStrip from '../components/SentenceStrip.tsx';
 import LearningBoard, { learningScanStops } from '../components/learning/LearningBoard.tsx';
 import { useLearningCards } from '../utils/useLearningCards.ts';
-import { usesChildScreen, liveFavorites, nextStep, shouldOfferLearning } from '../utils/learning.ts';
+import { usesChildScreen, liveFavorites, nextStep, shouldOfferLearning, favoritePicks } from '../utils/learning.ts';
 import StepStartScreen from '../components/learning/StepStartScreen.tsx';
 import StepMap from '../components/learning/StepMap.tsx';
 import HelpPages from '../components/learning/HelpPages.tsx';
@@ -73,7 +73,7 @@ export const BoardPage: React.FC = () => {
   const [walkthrough, setWalkthrough] = useState<{ favoritesOnly: boolean; picks: string[] } | null>(null);
   const resumeWalkthroughRef = useRef<{ favoritesOnly: boolean; picks: string[] } | null>(null);
   const openGuide = (favoritesOnly: boolean) =>
-      setWalkthrough({ favoritesOnly, picks: learning?.favoriteIds ?? [] });
+      setWalkthrough({ favoritesOnly, picks: favoritePicks(learning, library) });
   /** Make a card from the favorites page: put the guide away, make the card at home, come back. */
   const makeCardFromGuide = (picks: string[]) => {
       resumeWalkthroughRef.current = { favoritesOnly: true, picks };
@@ -962,6 +962,7 @@ export const BoardPage: React.FC = () => {
           onMoreHelp={() => { setStepMapOpen(false); setIsHelpOpen(true); }}
           onShare={() => { void shareGuide(settings.language); }}
           onToggleEnabled={() => { updateLearning({ enabled: !learning.enabled }); setStepMapOpen(false); }}
+          onEditFavorites={() => { setStepMapOpen(false); openGuide(true); }}
           onClose={() => setStepMapOpen(false)}
           t={t}
         />
@@ -980,6 +981,7 @@ export const BoardPage: React.FC = () => {
         cards={walkthrough ? library.filter(i => !i.linkedBoardId) : []}
         initialFavoriteIds={walkthrough?.picks ?? []}
         startOnFavorites={walkthrough?.favoritesOnly}
+        isRepick={!!learning}
         onMakeCard={makeCardFromGuide}
         onFinish={finishGuide}
         onClose={() => setWalkthrough(null)}

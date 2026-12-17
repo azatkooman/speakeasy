@@ -83,3 +83,10 @@ export const nextStep = (step: LearningStep): LearningStep =>
 /** The one-time offer to families who had the app before learning steps. */
 export const shouldOfferLearning = (s: AppSettings, isEditMode: boolean): boolean =>
   isEditMode && !s.learningOffered && !s.learning;
+
+/**
+ * Where the favorites picker starts: the favorites that still exist. Seeding
+ * it with deleted ids would fill all five places with cards nobody can see.
+ */
+export const favoritePicks = (l: LearningState | undefined, library: AACItem[]): string[] =>
+  l ? liveFavorites(l, library).map(i => i.id) : [];
