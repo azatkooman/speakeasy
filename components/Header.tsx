@@ -1,6 +1,7 @@
 
 import React, { useRef, useState } from 'react';
 import { Search, ChevronLeft, Lock, Unlock, Hand } from 'lucide-react';
+import { usesChildScreen } from '../utils/learning.ts';
 import { useSpeakEasy } from '../contexts/SpeakEasyContext.tsx';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
@@ -8,7 +9,7 @@ export const Header: React.FC = () => {
   const { 
     setSearchQuery, setIsSearchActive,
     boardHistory, navigateBackBoard, 
-    isEditMode, setEditMode, t 
+    isEditMode, setEditMode, t, learning
   } = useSpeakEasy();
 
   const unlockTimerRef = useRef<number | null>(null);
@@ -98,7 +99,7 @@ export const Header: React.FC = () => {
                     {/* Parent-only. Search opens an overlay and never disturbs the
                         board underneath, but it is still a parent's tool: it exists
                         to answer "where did I put that card". */}
-                    {isEditMode && (
+                    {isEditMode && !usesChildScreen(learning) && (
                         <button aria-label={t('search.placeholder')} onClick={() => setIsSearchActive(true)} className="p-3 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 active:bg-slate-300 transition-colors"><Search size={20} /></button>
                     )}
                     

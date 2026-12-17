@@ -3,6 +3,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useSpeakEasy } from '../contexts/SpeakEasyContext.tsx';
 import { Home, ChevronRight, CornerUpLeft, Plus, FolderPlus, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Settings2, ArrowUpRight, User, Layers, Type } from 'lucide-react';
 import SentenceStrip from '../components/SentenceStrip.tsx';
+import LearningBoard, { learningScanStops } from '../components/learning/LearningBoard.tsx';
+import { useLearningCards } from '../utils/useLearningCards.ts';
+import { usesChildScreen, liveFavorites } from '../utils/learning.ts';
 import FolderCard from '../components/FolderCard.tsx';
 import { ROOT_FOLDER } from '../services/storage.ts';
 import { AACItem, Category } from '../types.ts';
@@ -53,8 +56,21 @@ export const BoardPage: React.FC = () => {
      switchBoard, createBoard, updateBoard, removeBoard, setBoardGridSize, railShown, setBoardShowRail,
      profiles, currentProfileId, boards, currentBoardId,
      setSettings,
-     setSearchQuery, setIsSearchActive, searchQuery, searchResults
+     setSearchQuery, setIsSearchActive, searchQuery, searchResults,
+     learning, updateLearning, tapLearningCard, isPlaying, activeIndex
   } = useSpeakEasy();
+
+  /*
+   * Learning steps 1 to 4 replace the board area with a screen of only the
+   * child's favorite cards. The board underneath is never touched.
+   */
+  const learningActive = usesChildScreen(learning);
+  const learningCards = useLearningCards({ learning, library, profileId: currentProfileId, boardId: currentBoardId });
+  const onLearningTap = (card: AACItem) => {
+      if ((learning?.step ?? 1) <= 3) tapLearningCard(card);
+      else selectItem(card);
+      learningCards.afterTap(card);
+  };
 
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isCreateSelectionOpen, setIsCreateSelectionOpen] = useState(false);
@@ -197,6 +213,11 @@ export const BoardPage: React.FC = () => {
    * common case costs no extra press.
    */
   const scanStops = React.useMemo((): ScanStop[] => {
+      if (learningActive) {
+          return learningScanStops(learning!.step, learningCards.cards, learningCards.iWant, sentence.length, {
+              onTap: onLearningTap, onSpeak: () => playSentence(), onBackspace: () => removeLastFromSentence(), onClear: () => clearSentence(),
+          });
+      }
       const out: ScanStop[] = [];
       let row = 0;
 
@@ -262,7 +283,7 @@ export const BoardPage: React.FC = () => {
       return out;
   }, [coreItems, visibleCells, renderedCols, selectItem, navigateToFolder,
       sentence.length, currentFolderId, playSentence, removeLastFromSentence,
-      clearSentence, navigateBackFolder]);
+      clearSentence, navigateBackFolder, learningActive, learning, learningCards.cards, learningCards.iWant, onLearningTap]);
 
   /**
    * The row a stop was given in the scan list. Highlights read rows from here,
@@ -390,7 +411,7 @@ export const BoardPage: React.FC = () => {
 
   return (
     <>
-      <SentenceStrip 
+      {(!learningActive || learning?.step === 4) && <SentenceStrip 
           items={sentence} 
           categories={categories}
           onRemoveItem={removeFromSentence}
@@ -399,14 +420,14 @@ export const BoardPage: React.FC = () => {
           onPlay={playSentence}
           scanFocusedId={scanner.focusedId}
           isScanLit={isScanLit}
-          onShowHistory={() => setIsHistoryOpen(true)}
-          onOpenKeyboard={() => setIsKeyboardOpen(true)}
-          isPlaying={useSpeakEasy().isPlaying}
-          activeIndex={useSpeakEasy().activeIndex}
+          onShowHistory={learningActive ? undefined : () => setIsHistoryOpen(true)}
+          onOpenKeyboard={learningActive ? undefined : () => setIsKeyboardOpen(true)}
+          isPlaying={isPlaying}
+          activeIndex={activeIndex}
           t={t}
-      />
+      />}
 
-      {currentFolderId !== ROOT_FOLDER && (
+      {currentFolderId !== ROOT_FOLDER && !learningActive && (
           <div className="relative shrink-0 bg-white/50 border-b border-slate-200/60 z-20 backdrop-blur-md flex items-center justify-between pr-2 shadow-sm">
               <div ref={breadcrumbsScrollRef} className="flex-1 flex items-center overflow-x-auto no-scrollbar px-4 py-3 gap-1">
                   <button 
@@ -449,6 +470,24 @@ export const BoardPage: React.FC = () => {
 
       {/* data-editing lets index.css stop long-press text selection on cells
           while they can be dragged. */}
+      {learningActive ? (
+        <LearningBoard
+          step={learning!.step as 1 | 2 | 3 | 4}
+          cards={learningCards.cards}
+          iWant={learningCards.iWant}
+          glowId={learningCards.glowId}
+          litId={scanner.focusedId}
+          onTap={onLearningTap}
+          isEditMode={isEditMode}
+          learning={learning!}
+          favorites={liveFavorites(learning!, library)}
+          onUpdate={updateLearning}
+          onPickFavorites={() => { setEditingItem(null); setIsCreateModalOpen(true); }}
+          selectionMode={settings.selectionMode || 'release'}
+          dwellMs={settings.dwellMs || DEFAULT_DWELL_MS}
+          t={t}
+        />
+      ) : (
       <div ref={boardRef} className="flex-1 flex min-h-0" data-editing={isEditMode || undefined}>
 
       {/*
@@ -755,6 +794,7 @@ export const BoardPage: React.FC = () => {
         )}
       </main>
       </div>
+      )}
 
       {isEditMode && (
         <div 
