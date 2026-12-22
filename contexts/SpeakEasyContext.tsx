@@ -1,7 +1,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { exportProfile, importProfile, parseBackup, serializeBackup, backupFilename, ImportResult } from '../services/backup';
-import { saveTextFile, readTextFile } from '../utils/fileTransfer';
+import { saveTextFile, readTextFile, type SavedTo } from '../utils/fileTransfer';
 import { AACItem, Category, Board, ChildProfile, AppSettings, ColorTheme, GridSize, SearchHit, LearningState } from '../types.ts';
 import { TranslationKey, getTranslation } from '../services/translations.ts';
 import { 
@@ -101,7 +101,7 @@ interface SpeakEasyContextType {
   /** Add the starter vocabulary to an existing board without moving anything on it. */
   addStarterVocabulary: (opts?: { dryRun?: boolean }) => Promise<{ added: number; skipped: number; missingFolders: string[] }>;
   /** Write the current child's boards to a file the parent keeps. */
-  exportCurrentProfile: () => Promise<{ filename: string; bytes: number; missingAssets: number }>;
+  exportCurrentProfile: () => Promise<{ filename: string; bytes: number; missingAssets: number; savedTo: SavedTo }>;
   /** Read a backup in as a NEW child, and switch to it. Never overwrites. */
   importProfileFile: (file: File) => Promise<ImportResult>;
   moveItemToFolder: (item: AACItem | Category, type: 'card' | 'folder', targetFolderId: string) => Promise<void>;
@@ -757,8 +757,8 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const { backup, missingAssets } = await exportProfile(currentProfileId);
       const text = serializeBackup(backup);
       const filename = backupFilename(backup.profile.name, backup.exportedAt);
-      await saveTextFile(filename, text);
-      return { filename, bytes: new Blob([text]).size, missingAssets };
+      const savedTo = await saveTextFile(filename, text);
+      return { filename, bytes: new Blob([text]).size, missingAssets, savedTo };
   };
 
   /**

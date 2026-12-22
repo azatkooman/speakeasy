@@ -74,8 +74,16 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   }, [isOpen]);
 
   const [busy, setBusy] = useState<null | 'export' | 'import'>(null);
-  const [backupNote, setBackupNote] = useState<string | null>(null);
-  const [backupError, setBackupError] = useState<string | null>(null);
+  // Kept as a function of `t`, not as text: a restore switches to the restored
+  // child, and the message has to follow the app into that child's language.
+  const [backupNote, setBackupNote] = useState<((tr: typeof t) => string) | null>(null);
+  const [backupError, setBackupError] = useState<((tr: typeof t) => string) | null>(null);
+  const backupMessage = React.useRef<HTMLDivElement>(null);
+  // The message appears under the last buttons on the page, which is below the
+  // part a parent can see.
+  React.useEffect(() => {
+      if (backupNote || backupError) backupMessage.current?.scrollIntoView({ block: 'center' });
+  }, [backupNote, backupError]);
   const fileInput = React.useRef<HTMLInputElement>(null);
 
   const runExport = async () => {
@@ -84,12 +92,19 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
           const r = await exportCurrentProfile();
           const mb = (r.bytes / (1024 * 1024));
           const size = mb >= 0.1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(r.bytes / 1024))} KB`;
-          setBackupNote(`${t('modal.settings.export_saved')} — ${r.filename} (${size})`
-              + (r.missingAssets > 0 ? ` · ${t('modal.settings.backup_missing')}` : ''));
+          if (r.savedTo === 'clipboard') {
+              setBackupError(() => (tr: typeof t) => tr('modal.settings.export_not_saved'));
+              return;
+          }
+          const key = r.savedTo === 'files' ? 'modal.settings.export_files'
+              : r.savedTo === 'app' ? 'modal.settings.export_sent'
+              : 'modal.settings.export_saved';
+          setBackupNote(() => (tr: typeof t) => `${tr(key)}: ${r.filename} (${size})`
+              + (r.missingAssets > 0 ? ` · ${tr('modal.settings.backup_missing')}` : ''));
       } catch (e) {
           // Dismissing the share sheet is a decision, not a failure.
           if (!(e instanceof TransferCancelledError)) {
-              setBackupError(e instanceof Error ? e.message : String(e));
+              setBackupError(() => () => e instanceof Error ? e.message : String(e));
           }
       } finally {
           setBusy(null);
@@ -100,10 +115,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
       setBusy('import'); setBackupNote(null); setBackupError(null);
       try {
           const r = await importProfileFile(file);
-          setBackupNote(`${t('modal.settings.import_done')}: ${r.name} — `
+          setBackupNote(() => (tr: typeof t) => `${tr('modal.settings.import_done')}: ${r.name} — `
               + `${r.items} / ${r.categories} / ${r.boards}`);
       } catch (e) {
-          setBackupError(e instanceof Error ? e.message : String(e));
+          setBackupError(() => () => e instanceof Error ? e.message : String(e));
       } finally {
           setBusy(null);
       }
@@ -691,15 +706,15 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
              <p className="text-xs text-slate-400 font-medium">{t('modal.settings.import_note')}</p>
 
              {backupNote && (
-                <div className="flex items-start gap-2 bg-green-50 border border-green-100 p-3 rounded-xl" role="status">
+                <div ref={backupMessage} className="flex items-start gap-2 bg-green-50 border border-green-100 p-3 rounded-xl" role="status">
                    <Check size={16} className="text-green-600 mt-0.5 flex-shrink-0" />
-                   <p className="text-xs text-green-800 font-semibold break-words">{backupNote}</p>
+                   <p className="text-xs text-green-800 font-semibold break-words">{backupNote(t)}</p>
                 </div>
              )}
              {backupError && (
-                <div className="flex items-start gap-2 bg-red-50 border border-red-100 p-3 rounded-xl" role="alert">
+                <div ref={backupMessage} className="flex items-start gap-2 bg-red-50 border border-red-100 p-3 rounded-xl" role="alert">
                    <AlertTriangle size={16} className="text-red-500 mt-0.5 flex-shrink-0" />
-                   <p className="text-xs text-red-700 font-semibold break-words">{backupError}</p>
+                   <p className="text-xs text-red-700 font-semibold break-words">{backupError(t)}</p>
                 </div>
              )}
           </section>

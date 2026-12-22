@@ -122,6 +122,9 @@ export type TranslationKey =
   | 'modal.settings.import_note'
   | 'modal.settings.backup_working'
   | 'modal.settings.export_saved'
+  | 'modal.settings.export_files'
+  | 'modal.settings.export_sent'
+  | 'modal.settings.export_not_saved'
   | 'modal.settings.import_done'
   | 'modal.settings.backup_missing'
   | 'a11y.move_left'
@@ -502,6 +505,9 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.import_note': 'A restore always adds a new child. Nothing already on this device is changed or replaced.',
     'modal.settings.backup_working': 'Working…',
     'modal.settings.export_saved': 'Backup saved',
+    'modal.settings.export_files': 'Backup saved in the Files app',
+    'modal.settings.export_sent': 'Backup sent to another app',
+    'modal.settings.export_not_saved': 'The backup is not saved yet. Try again and choose “Save to Files”.',
     'modal.settings.import_done': 'Restored as a new child',
     'modal.settings.backup_missing': 'Some pictures or recordings were missing and could not be included.',
     'a11y.move_left': 'Move left',
@@ -890,6 +896,9 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.import_note': 'Восстановление всегда добавляет нового ребёнка. Ничего из того, что уже есть на устройстве, не меняется.',
     'modal.settings.backup_working': 'Идёт работа…',
     'modal.settings.export_saved': 'Копия сохранена',
+    'modal.settings.export_files': 'Копия сохранена в приложении «Файлы»',
+    'modal.settings.export_sent': 'Копия отправлена в другое приложение',
+    'modal.settings.export_not_saved': 'Копия ещё не сохранена. Попробуйте снова и выберите «Сохранить в Файлы».',
     'modal.settings.import_done': 'Восстановлено как новый профиль',
     'modal.settings.backup_missing': 'Некоторые изображения или записи не найдены и не вошли в копию.',
     'a11y.move_left': 'Переместить влево',
@@ -1278,6 +1287,9 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.import_note': 'Une restauration ajoute toujours un nouvel enfant. Rien de ce qui est déjà sur l’appareil n’est modifié.',
     'modal.settings.backup_working': 'En cours…',
     'modal.settings.export_saved': 'Sauvegarde enregistrée',
+    'modal.settings.export_files': 'Sauvegarde enregistrée dans l’app Fichiers',
+    'modal.settings.export_sent': 'Sauvegarde envoyée vers une autre app',
+    'modal.settings.export_not_saved': 'La sauvegarde n’est pas encore enregistrée. Réessayez et choisissez « Enregistrer dans Fichiers ».',
     'modal.settings.import_done': 'Restauré comme nouvel enfant',
     'modal.settings.backup_missing': 'Certaines images ou enregistrements manquaient et n’ont pas pu être inclus.',
     'a11y.move_left': 'Déplacer à gauche',
@@ -1666,6 +1678,9 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.import_note': 'Una restauración siempre añade un niño nuevo. Nada de lo que ya está en el dispositivo se modifica.',
     'modal.settings.backup_working': 'Trabajando…',
     'modal.settings.export_saved': 'Copia guardada',
+    'modal.settings.export_files': 'Copia guardada en la app Archivos',
+    'modal.settings.export_sent': 'Copia enviada a otra app',
+    'modal.settings.export_not_saved': 'La copia aún no se ha guardado. Inténtalo de nuevo y elige «Guardar en Archivos».',
     'modal.settings.import_done': 'Restaurado como nuevo niño',
     'modal.settings.backup_missing': 'Faltaban algunas imágenes o grabaciones y no se pudieron incluir.',
     'a11y.move_left': 'Mover a la izquierda',
@@ -2054,6 +2069,9 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.import_note': 'Eine Wiederherstellung fügt immer ein neues Kind hinzu. Nichts, was schon auf diesem Gerät ist, wird geändert oder ersetzt.',
     'modal.settings.backup_working': 'Einen Moment…',
     'modal.settings.export_saved': 'Sicherung gespeichert',
+    'modal.settings.export_files': 'Sicherung in der App „Dateien“ gespeichert',
+    'modal.settings.export_sent': 'Sicherung an eine andere App gesendet',
+    'modal.settings.export_not_saved': 'Die Sicherung ist noch nicht gespeichert. Versuchen Sie es erneut und wählen Sie „In Dateien sichern“.',
     'modal.settings.import_done': 'Als neues Kind wiederhergestellt',
     'modal.settings.backup_missing': 'Einige Bilder oder Aufnahmen fehlten und konnten nicht übernommen werden.',
     'a11y.move_left': 'Nach links',

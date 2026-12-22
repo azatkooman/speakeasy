@@ -38,6 +38,21 @@ export class TransferCancelledError extends Error {
 
 export const canSaveFile = (): boolean => true;
 
+/** Where the person sent the file, as far as the system tells us. */
+export type SavedTo = 'files' | 'app' | 'clipboard' | 'unknown';
+
+/**
+ * The share sheet's answer, read as a place. iOS names the choice. Android
+ * names the app that was picked, or nothing at all. "Copy" on iOS counts as a
+ * success to the system, but it saves the file nowhere.
+ */
+const placeOf = (activityType: string | undefined): SavedTo => {
+  if (!activityType) return 'unknown';
+  if (activityType.endsWith('.SaveToFiles')) return 'files';
+  if (activityType.endsWith('.CopyToPasteboard')) return 'clipboard';
+  return 'app';
+};
+
 /**
  * Base64 for the UTF-8 bytes of `text`, which is what Filesystem.writeFile
  * wants. Exported because it is the one piece here that silently corrupts
@@ -61,7 +76,7 @@ const isCancellation = (e: unknown): boolean => {
   return m.includes('cancel') || m.includes('abort') || m.includes('dismiss');
 };
 
-export const saveTextFile = async (filename: string, text: string, mime = 'application/json') => {
+export const saveTextFile = async (filename: string, text: string, mime = 'application/json'): Promise<SavedTo> => {
   if (!isNative) {
     const blob = new Blob([text], { type: mime });
     const url = URL.createObjectURL(blob);
@@ -77,7 +92,7 @@ export const saveTextFile = async (filename: string, text: string, mime = 'appli
       // Give the browser a moment to start the download before revoking.
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     }
-    return;
+    return 'unknown';
   }
 
   let uri: string;
@@ -96,13 +111,14 @@ export const saveTextFile = async (filename: string, text: string, mime = 'appli
   }
 
   try {
-    await Share.share({
+    const { activityType } = await Share.share({
       title: filename,
       // `files` is what makes this an attachment rather than a link. Android
       // serves it through Capacitor's FileProvider.
       files: [uri],
       dialogTitle: filename,
     });
+    return placeOf(activityType);
   } catch (e) {
     if (isCancellation(e)) throw new TransferCancelledError();
     throw new TransferUnavailableError(
