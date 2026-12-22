@@ -28,6 +28,9 @@ const MainLayout: React.FC = () => {
   useEffect(() => {
     if (!isInitializing) {
       const hideSplash = async () => {
+        // This runs before the board is on the glass. Two frames later it is,
+        // so the start screen fades into the board and not into the spinner.
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
         try {
           await SplashScreen.hide({
              fadeOutDuration: 500
