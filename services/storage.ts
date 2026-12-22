@@ -5,6 +5,7 @@ import { CORE_RAIL, FOLDER_VOCAB, VocabEntry } from '../utils/starterVocabulary'
 import { Filesystem as CapFilesystem, Directory as CapDirectory, Encoding as CapEncoding } from '@capacitor/filesystem';
 import { TranslationKey } from './translations';
 import { SEED_PICTOGRAMS, resolveSeedPictogram, isBundledAsset } from '../utils/seedPictograms';
+import { currentAssetPath, isAssetDirKnown, isSameAsset, setAssetDir } from '../utils/assetPaths';
 
 const DB_NAME = 'speakeasy_aac_db';
 const DB_VERSION = 7;
@@ -36,6 +37,23 @@ export const Encoding = CapEncoding || {
 
 // Robust check for Native Platform
 const isNative = typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform ? Capacitor.isNativePlatform() : false;
+
+/**
+ * On iOS, find out where the app's files are before handing out any path to
+ * them (see utils/assetPaths). A failure is not remembered: cards still load,
+ * and the next read asks again.
+ */
+const findAssetDir = async (): Promise<void> => {
+    if (!isNative || Capacitor.getPlatform?.() !== 'ios' || isAssetDirKnown()) return;
+    try {
+        const targetDirectory = (Directory && Directory.Data) ? Directory.Data : 'DATA';
+        // Asked the same way files are written, so the result has the same form.
+        const { uri } = await Filesystem.getUri({ path: 'probe', directory: targetDirectory as any });
+        setAssetDir(uri.substring(0, uri.lastIndexOf('/')));
+    } catch (e) {
+        console.error('Could not find the app file folder', e);
+    }
+};
 
 const saveAssetToFile = async (dataUrl: string | undefined): Promise<string | undefined> => {
     if (!dataUrl || !dataUrl.startsWith('data:') || !isNative) return dataUrl;
@@ -145,7 +163,7 @@ const getDisplayUrl = (rawPath: string | undefined): string | undefined => {
     // Existing installs have the old static.arasaac.org URLs for their default
     // cards. Swap them for the bundled copies on read so those cards render
     // offline too, without migrating the database.
-    const path = resolveSeedPictogram(rawPath);
+    const path = currentAssetPath(resolveSeedPictogram(rawPath));
     if (!path) return undefined;
     if (!isNative) return path;
     if (path.startsWith('data:') || path.startsWith('http') || !path.includes('/')) return path;
@@ -724,8 +742,8 @@ export const saveItem = async (item: AACItem): Promise<void> => {
      */
     const stale: (string | undefined)[] = existing
         ? [
-            existing.imageUrl && existing.imageUrl !== imageUrl ? existing.imageUrl : undefined,
-            existing.audioUrl && existing.audioUrl !== audioUrl ? existing.audioUrl : undefined,
+            existing.imageUrl && !isSameAsset(existing.imageUrl, imageUrl) ? existing.imageUrl : undefined,
+            existing.audioUrl && !isSameAsset(existing.audioUrl, audioUrl) ? existing.audioUrl : undefined,
           ]
         : [];
 
@@ -763,6 +781,7 @@ export const saveItemsBatch = async (items: AACItem[]): Promise<void> => {
 };
 
 export const getAllItems = async (profileId?: string): Promise<AACItem[]> => {
+    await findAssetDir();
     const db = await openDB();
     return new Promise((resolve, reject) => {
         const t = db.transaction(STORE_ITEMS, 'readonly');
@@ -832,7 +851,7 @@ export const saveCategory = async (category: Category): Promise<void> => {
 
     // Same ordering as saveItem: commit the record first, clean up after. See
     // the note there for why deleting first was the wrong way round.
-    const stale = existing && existing.icon && existing.icon !== icon ? existing.icon : undefined;
+    const stale = existing && existing.icon && !isSameAsset(existing.icon, icon) ? existing.icon : undefined;
 
     return new Promise((resolve, reject) => {
         const t = db.transaction(STORE_CATEGORIES, 'readwrite');
@@ -864,6 +883,7 @@ export const saveCategoriesBatch = async (categories: Category[]): Promise<void>
 };
 
 export const getAllCategories = async (profileId?: string): Promise<Category[]> => {
+    await findAssetDir();
     const db = await openDB();
     return new Promise((resolve, reject) => {
         const t = db.transaction(STORE_CATEGORIES, 'readonly');

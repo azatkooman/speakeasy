@@ -1,3 +1,5 @@
+import { currentAssetPath } from './assetPaths';
+
 /**
  * Recent-sentence history, stored per profile.
  *
@@ -97,7 +99,11 @@ const adoptLegacyHistory = (profileId: string) => {
 export const readHistory = (profileId: string): HistoryEntry[] => {
   if (!profileId) return [];
   adoptLegacyHistory(profileId);
-  return parse(localStorage.getItem(keyFor(profileId)));
+  // The pictures are saved as paths, and iOS moves the files on every update.
+  return parse(localStorage.getItem(keyFor(profileId))).map(entry => ({
+    ...entry,
+    words: entry.words.map(w => (w.imageUrl ? { ...w, imageUrl: currentAssetPath(w.imageUrl) } : w)),
+  }));
 };
 
 export const pushHistory = (profileId: string, entry: HistoryEntry): void => {
