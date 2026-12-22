@@ -48,8 +48,9 @@ const findAssetDir = async (): Promise<void> => {
     try {
         const targetDirectory = (Directory && Directory.Data) ? Directory.Data : 'DATA';
         // Asked the same way files are written, so the result has the same form.
+        // iOS answers ".../Documents/probe/", with a slash, as no such file exists.
         const { uri } = await Filesystem.getUri({ path: 'probe', directory: targetDirectory as any });
-        setAssetDir(uri.substring(0, uri.lastIndexOf('/')));
+        setAssetDir(uri.replace(/\/probe\/*$/, ''));
     } catch (e) {
         console.error('Could not find the app file folder', e);
     }

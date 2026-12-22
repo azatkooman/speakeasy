@@ -28,7 +28,8 @@ vi.mock('@capacitor/filesystem', () => ({
   Filesystem: {
     getUri: async ({ path }: { path: string }) => {
       if (env.uriFails) throw new Error('not ready');
-      return { uri: `${env.dir}/${path}` };
+      // A real iPad ends the answer with a slash when no such file exists.
+      return { uri: `${env.dir}/${path}/` };
     },
     writeFile: async ({ path }: { path: string }) => ({ uri: `${env.dir}/${path}` }),
     deleteFile: async ({ path }: { path: string }) => { env.deleted.push(path); },
