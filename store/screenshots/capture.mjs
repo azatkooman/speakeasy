@@ -140,15 +140,21 @@ async function captureLocale(locale) {
     await p.eval('document.activeElement?.blur()');
     await shot('04-own-photo');
     await p.eval(`document.querySelector(${JSON.stringify(await aria('recorder.start_recording'))})?.scrollIntoView({ block: 'center' })`);
-    // If the label field is now half cut off at the top, scroll it fully out of view.
-    await p.eval(`(() => {
-      const input = document.querySelector('input[type=text]');
-      let box = input; while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
-      if (!input || !box) return;
-      const cut = input.getBoundingClientRect().bottom - box.getBoundingClientRect().top;
-      const top = input.getBoundingClientRect().top - box.getBoundingClientRect().top;
-      if (top < 0 && cut > 0) box.scrollTop += cut + 8;
+    // Nothing may be half cut off at the top: scroll it out of view, or, when
+    // the page is already at its end, back down into view.
+    const recordShows = await p.eval(`(() => {
+      const isBox = (e) => e.scrollHeight > e.clientHeight && /auto|scroll/.test(getComputedStyle(e).overflowY);
+      let box = document.querySelector('input[type=text]'); while (box && !isBox(box)) box = box.parentElement;
+      const record = document.querySelector(${JSON.stringify(await aria('recorder.start_recording'))});
+      if (!box) return true;
+      const edge = box.getBoundingClientRect();
+      const cut = () => [...box.querySelectorAll('input[type=text], label')].map(e => e.getBoundingClientRect())
+        .filter(r => r.top < edge.top + 2 && r.bottom > edge.top + 1);
+      if (cut().length) box.scrollTop += Math.max(...cut().map(r => r.bottom)) - edge.top + 8;
+      for (let n = 0; n < 4 && cut().length; n++) box.scrollTop -= edge.top - Math.min(...cut().map(r => r.top)) + 16;
+      return record.getBoundingClientRect().bottom < edge.bottom;
     })()`);
+    if (!recordShows) throw new Error(`${locale}: the record button is hidden`);
     await shot('05-own-voice');
     await p.click(await aria('common.close'));
     await sleep(500);
