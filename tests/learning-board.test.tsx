@@ -72,17 +72,19 @@ describe('which cards the child sees', () => {
     expect(hook(L({ step: 3, favoriteIds: ['gone'] })).result.current.cards).toEqual([]);
   });
 
-  it('the glow clears after 2 seconds', () => {
+  it('a tapped card pops and settles back within a second', () => {
     vi.useFakeTimers();
     try {
       const { result } = hook(L({ step: 1 }));
-      act(() => result.current.afterTap(lib[0]));
+      act(() => result.current.afterTap(result.current.cards[0]));
       expect(result.current.glowId).toBe('a');
-      act(() => { vi.advanceTimersByTime(1999); });
+      act(() => { vi.advanceTimersByTime(300); });
       expect(result.current.glowId).toBe('a');
-      act(() => { vi.advanceTimersByTime(1); });
+      act(() => { vi.advanceTimersByTime(400); });
       expect(result.current.glowId).toBeNull();
-    } finally { vi.useRealTimers(); }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

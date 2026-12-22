@@ -165,7 +165,7 @@ Step details:
   one that is not saved to the library. The built-in one uses the same picture and spoken
   text the starter vocabulary uses for "I want". Strip length is held to
   what the strip already supports; no new limit.
-- Tapping a card in steps 1 to 3: it grows and gets a soft glow for about 2 seconds, and
+- Tapping a card in steps 1 to 3: it pops slightly bigger for under a second, and
   speaks only if speak-on-tap is on. Nothing goes into a sentence.
 - Cards are real `AACItem`s, so recordings, images and labels are the parent's own.
 - A favorite whose card was deleted is dropped quietly. If none are left, the start screen

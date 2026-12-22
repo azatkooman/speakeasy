@@ -4,7 +4,8 @@ import {
   shownFavorite, choiceCards, liveFavorites, shuffleOrder, findIWantCard, builtInIWant,
 } from './learning';
 
-export const GLOW_MS = 2000;
+/** How long a tapped card stays big. Short, so it reads as a pop and not as stuck. */
+export const GLOW_MS = 600;
 
 interface Args {
   learning: LearningState | undefined;

@@ -92,9 +92,11 @@ const LearningBoard: React.FC<LearningBoardProps> = ({
           {shown.map(c => {
             const label = labelOf(c, t);
             const glowing = glowId === c.id;
+            // Grows upward from its bottom edge, so on any screen size it can
+            // never cover the parent's controls just below it.
             return (
               <div key={c.id} data-part="cell" data-theme-color={c.colorTheme || 'slate'}
-                className={`relative aspect-[4/5] ${size} transition-transform duration-300 ${glowing ? 'scale-110 z-10' : ''}`}>
+                className={`relative aspect-[4/5] ${size} origin-bottom transition-transform duration-300 ${glowing ? 'scale-105 z-10' : ''}`}>
                 <GridCellButton
                   onActivate={() => onTap(c)}
                   selectionMode={selectionMode}
