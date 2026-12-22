@@ -1886,7 +1886,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'fitzgerald.emergency_desc': 'Parar / No',
     'fitzgerald.time': 'Tiempo / Preposiciones',
     'fitzgerald.time_desc': 'Cuándo / Dónde',
-    'fitzgerald.misc': 'Otros / Úti',
+    'fitzgerald.misc': 'Otros / Gramática',
     'fitzgerald.misc_desc': 'Otros',
     'move.title': 'Mover',
     'move.up': 'Mover arriba',

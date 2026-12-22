@@ -49,12 +49,12 @@ const StepMap: React.FC<StepMapProps> = ({
       </div>
       <div className="p-4 border-t border-slate-100 flex flex-col gap-2">
         <div className="flex gap-2">
-          <button type="button" onClick={onHowItWorks} className="flex-1 py-3 rounded-2xl bg-primary/10 text-primary font-bold">{t('learning.intro1.title')}</button>
-          <button type="button" onClick={onEditFavorites} className="flex-1 py-3 rounded-2xl bg-primary/10 text-primary font-bold">{t('learning.edit_favorites')}</button>
+          <button type="button" onClick={onHowItWorks} className="flex-1 min-w-0 px-3 py-3 rounded-2xl leading-snug bg-primary/10 text-primary font-bold">{t('learning.intro1.title')}</button>
+          <button type="button" onClick={onEditFavorites} className="flex-1 min-w-0 px-3 py-3 rounded-2xl leading-snug bg-primary/10 text-primary font-bold">{t('learning.edit_favorites')}</button>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={onMoreHelp} className="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold">{t('learning.more_help')}</button>
-          <button type="button" onClick={onShare} className="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold">{t('learning.share_guide')}</button>
+          <button type="button" onClick={onMoreHelp} className="flex-1 min-w-0 px-3 py-3 rounded-2xl leading-snug bg-slate-100 text-slate-700 font-bold">{t('learning.more_help')}</button>
+          <button type="button" onClick={onShare} className="flex-1 min-w-0 px-3 py-3 rounded-2xl leading-snug bg-slate-100 text-slate-700 font-bold">{t('learning.share_guide')}</button>
         </div>
         <button type="button" onClick={onToggleEnabled} className={`py-2 font-bold text-sm ${enabled ? 'text-red-600' : 'text-primary'}`}>
           {t(enabled ? 'learning.turn_off' : 'learning.turn_on')}
