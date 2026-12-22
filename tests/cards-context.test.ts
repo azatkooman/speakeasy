@@ -66,6 +66,47 @@ describe('cards in the app state', () => {
     expect(get().sentence[1]).toMatchObject({ label: 'zebra crossing', imageUrl: '' });
   });
 
+  /** Say the sentence, clear it, bring it back from the history, and say it again. */
+  const sayAgainFromHistory = async (app: Awaited<ReturnType<typeof withPotato>>, change: () => Promise<void> = async () => {}) => {
+    const { get, play, speak } = app;
+    const { readHistory } = await import('../utils/history');
+    await act(async () => { await get().playSentence(); });
+    await act(async () => { get().clearSentence(); });
+    await act(change);
+    play.mockClear(); speak.mockClear();
+    await act(async () => { get().setSentenceFromHistory(readHistory(get().currentProfileId)[0]); });
+    await act(async () => { await get().playSentence(); });
+  };
+
+  it('a past sentence plays the parent’s recording again', async () => {
+    const app = await withPotato();
+    await act(async () => { app.get().addTypedWord('potato'); });
+    await sayAgainFromHistory(app);
+    expect(app.get().sentence[0]).toMatchObject({ label: 'Potato', imageUrl: 'data:image/png;base64,AAAA' });
+    expect(app.play).toHaveBeenCalledWith('data:audio/mp4;base64,AAAA');
+    expect(app.speak).not.toHaveBeenCalled();
+  });
+
+  it('a past word form is spoken, never the base word’s recording', async () => {
+    const app = await withPotato();
+    await act(async () => { await app.storage.saveItem({ ...app.potato(), forms: ['Potatoes'] }); await app.get().updateBoard(app.get().boards[0]); });
+    await act(async () => { app.get().addTypedWord('potatoes'); });
+    await sayAgainFromHistory(app);
+    expect(app.play).not.toHaveBeenCalled();
+    expect(app.speak).toHaveBeenCalledWith(expect.objectContaining({ text: 'Potatoes' }));
+  });
+
+  it('a card renamed since then still says what was said, not its new recording', async () => {
+    const app = await withPotato();
+    await act(async () => { app.get().addTypedWord('potato'); });
+    await sayAgainFromHistory(app, async () => {
+      await app.storage.saveItem({ ...app.potato(), label: 'Carrot', audioUrl: 'data:audio/mp4;base64,BBBB' });
+      await app.get().updateBoard(app.get().boards[0]);
+    });
+    expect(app.play).not.toHaveBeenCalled();
+    expect(app.speak).toHaveBeenCalledWith(expect.objectContaining({ text: 'Potato' }));
+  });
+
   it('a card moved into a folder and back returns to its own place', async () => {
     const { get, potato, food, slot } = await withPotato();
     const foodSlots = get().library.filter((i: any) => i.category === food.id).map((i: any) => i.slot);

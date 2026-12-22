@@ -1342,8 +1342,11 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
    * The words come from the record, not from the board: restoring something a
    * child said last week should say the same thing this week, even if a card
    * has since been renamed or deleted. The live card is consulted only for
-   * artwork, and `labelKey` is dropped so the stored wording is not re-run
-   * through the current language.
+   * artwork and its recording, and `labelKey` is dropped so the stored wording
+   * is not re-run through the current language.
+   *
+   * The recording is used only while the card still says what was said. After a
+   * rename, or for a word form, it would say something else.
    *
    * Legacy entries hold ids and nothing else, so those still resolve against
    * the library — there is no wording recorded to prefer.
@@ -1364,10 +1367,13 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                   createdAt: at,
               };
           }
+          const sameWording = !!live && w.text === spokenTextOf(live)
+              && w.label === (live.labelKey ? t(live.labelKey as TranslationKey) : live.label);
           return {
               id: live?.id ?? `history:${at}:${idx}`,
               profileId: currentProfileId,
               boardId: currentBoardId,
+              audioUrl: sameWording ? live.audioUrl : undefined,
               label: w.label,
               labelKey: undefined,
               imageUrl: w.imageUrl ?? live?.imageUrl ?? '',
