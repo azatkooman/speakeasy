@@ -7,6 +7,7 @@ import { LANGUAGES, getLanguageOption } from '../utils/languages';
 import Dialog from './Dialog.tsx';
 import { useSpeakEasy } from '../contexts/SpeakEasyContext.tsx';
 import { TransferCancelledError } from '../utils/fileTransfer';
+import { usesChildScreen } from '../utils/learning';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -47,6 +48,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
    * button they regret.
    */
   const { addStarterVocabulary, exportCurrentProfile, importProfileFile } = useSpeakEasy();
+  const learningSizesCards = usesChildScreen(settings.learning);
 
   /*
    * Backup. Kept deliberately plain: two buttons and a sentence of plain
@@ -384,10 +386,15 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Grid size={20} className="text-indigo-600" />
                 <h3>{t('modal.settings.grid')}</h3>
             </div>
-            {/* Grid density lives on the board, so name the board it changes. */}
+            {/* Grid density lives on the board, so name the board it changes.
+                Learning steps 1 to 4 replace the board and size their own cards,
+                so nothing here would do anything: one line says so instead. */}
             <p className="-mt-2 text-xs font-medium text-slate-400">
-                {t('modal.settings.grid_board')}{currentBoardLabel ? `: ${currentBoardLabel}` : ''}
+                {learningSizesCards
+                    ? t('modal.settings.grid_learning')
+                    : <>{t('modal.settings.grid_board')}{currentBoardLabel ? `: ${currentBoardLabel}` : ''}</>}
             </p>
+            {!learningSizesCards && <>
             <div className="grid grid-cols-3 gap-3">
                 {(['large', 'medium', 'small'] as const).map((size) => (
                     <button
@@ -421,6 +428,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span className={`pointer-events-none inline-block h-7 w-7 transform rounded-full bg-white shadow transition duration-200 ${railShown ? 'translate-x-7' : 'translate-x-0'}`} />
                 </button>
             </div>
+            </>}
           </section>
 
           {/* Return home after selection */}

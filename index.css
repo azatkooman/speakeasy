@@ -445,3 +445,10 @@ body {
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* The tapped card on the learning screen. It lives here because both shells set
+   the card's shadow with !important, which hid the ring utility it used to have.
+   Last in the file on purpose: it must also win over their :hover and :active. */
+[data-part='cell'][data-glow] [data-part='card-surface'] {
+  box-shadow: 0 0 0 6px rgba(252, 211, 77, 0.9), 0 0 18px 6px rgba(252, 211, 77, 0.5) !important;
+}

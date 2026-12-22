@@ -173,6 +173,7 @@ export type TranslationKey =
   | 'modal.create.core_desc'
   | 'modal.create.core_hidden'
   | 'modal.settings.grid_board'
+  | 'modal.settings.grid_learning'
   | 'modal.settings.show_rail'
   | 'modal.settings.show_rail_desc'
   | 'modal.settings.return_home'
@@ -552,6 +553,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.create.core_desc': 'Stays visible in every folder',
     'modal.create.core_hidden': 'The side column is hidden on this board. Turn it on in Settings.',
     'modal.settings.grid_board': 'Applies to this board',
+    'modal.settings.grid_learning': 'Set by the learning steps until step 5',
     'modal.settings.show_rail': 'Show side column',
     'modal.settings.show_rail_desc': 'Hide it for more room and bigger cards',
     'modal.settings.return_home': 'Return home after choosing',
@@ -939,6 +941,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.create.core_desc': 'Видно в любой папке',
     'modal.create.core_hidden': 'Боковая колонка скрыта на этой доске. Включите её в настройках.',
     'modal.settings.grid_board': 'Применяется к этой доске',
+    'modal.settings.grid_learning': 'До шага 5 размер задают шаги обучения',
     'modal.settings.show_rail': 'Показывать боковую колонку',
     'modal.settings.show_rail_desc': 'Скройте её, чтобы карточки были крупнее',
     'modal.settings.return_home': 'Возврат на главную после выбора',
@@ -1326,6 +1329,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.create.core_desc': 'Reste affiché dans chaque dossier',
     'modal.create.core_hidden': 'La colonne latérale est masquée sur ce tableau. Activez-la dans les réglages.',
     'modal.settings.grid_board': 'Concerne ce tableau',
+    'modal.settings.grid_learning': 'Réglée par les étapes d\'apprentissage jusqu\'à l\'étape 5',
     'modal.settings.show_rail': 'Afficher la colonne latérale',
     'modal.settings.show_rail_desc': 'Masquez-la pour des cartes plus grandes',
     'modal.settings.return_home': 'Retour à l\'accueil après le choix',
@@ -1713,6 +1717,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.create.core_desc': 'Se mantiene en todas las carpetas',
     'modal.create.core_hidden': 'La columna lateral está oculta en este tablero. Actívala en Ajustes.',
     'modal.settings.grid_board': 'Se aplica a este tablero',
+    'modal.settings.grid_learning': 'Lo ajustan los pasos de aprendizaje hasta el paso 5',
     'modal.settings.show_rail': 'Mostrar la columna lateral',
     'modal.settings.show_rail_desc': 'Ocúltala para tener tarjetas más grandes',
     'modal.settings.return_home': 'Volver al inicio tras elegir',
@@ -2100,6 +2105,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.create.core_desc': 'Bleibt in jedem Ordner sichtbar',
     'modal.create.core_hidden': 'Die Seitenleiste ist auf dieser Tafel ausgeblendet. Sie lässt sich in den Einstellungen einschalten.',
     'modal.settings.grid_board': 'Gilt für diese Tafel',
+    'modal.settings.grid_learning': 'Wird bis Schritt 5 von den Lernschritten festgelegt',
     'modal.settings.show_rail': 'Seitenleiste anzeigen',
     'modal.settings.show_rail_desc': 'Ausblenden für mehr Platz und größere Karten',
     'modal.settings.return_home': 'Nach der Auswahl zum Start',

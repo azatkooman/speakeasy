@@ -98,6 +98,12 @@ describe('the learning screen', () => {
     expect(onTap).toHaveBeenCalledWith(lib[0]);
   });
 
+  it('only the tapped card is marked to glow', () => {
+    board({ step: 3, cards: lib.slice(0, 2), glowId: 'b' });
+    const glows = (name: string) => screen.getByRole('button', { name }).closest('[data-part="cell"]')!.hasAttribute('data-glow');
+    expect([glows('a'), glows('b')]).toEqual([false, true]);
+  });
+
   it('step 4 puts "I want" before the favorites', () => {
     const iWant = card(BUILT_IN_I_WANT_ID, { label: 'I want', labelKey: I_WANT_KEY });
     board({ step: 4, cards: lib.slice(0, 2), iWant });

@@ -95,7 +95,7 @@ const LearningBoard: React.FC<LearningBoardProps> = ({
             // Grows upward from its bottom edge, so on any screen size it can
             // never cover the parent's controls just below it.
             return (
-              <div key={c.id} data-part="cell" data-theme-color={c.colorTheme || 'slate'}
+              <div key={c.id} data-part="cell" data-theme-color={c.colorTheme || 'slate'} data-glow={glowing || undefined}
                 className={`relative aspect-[4/5] ${size} origin-bottom transition-transform duration-300 ${glowing ? 'scale-105 z-10' : ''}`}>
                 <GridCellButton
                   onActivate={() => onTap(c)}
@@ -104,7 +104,7 @@ const LearningBoard: React.FC<LearningBoardProps> = ({
                   isScanFocused={litId === `learn:${c.id}`}
                   ariaLabel={label}
                   dataPart="card-surface"
-                  className={`absolute inset-0 rounded-3xl bg-white flex flex-col items-center overflow-hidden border-2 border-slate-300 shadow-[0_4px_0_0] shadow-slate-400 transition-all duration-300 ${glowing ? 'ring-8 ring-amber-300/80' : ''}`}
+                  className="absolute inset-0 rounded-3xl bg-white flex flex-col items-center overflow-hidden border-2 border-slate-300 shadow-[0_4px_0_0] shadow-slate-400 transition-all duration-300"
                 >
                   <div data-part="card-art" className="w-full flex-1 p-3 flex items-center justify-center bg-white min-h-0">
                     <img src={c.imageUrl} alt="" className={`w-full h-full pointer-events-none ${c.imageFit === 'contain' ? 'object-contain' : 'object-cover rounded-xl'}`} />
