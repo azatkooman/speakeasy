@@ -182,7 +182,7 @@ export const BoardPage: React.FC = () => {
   const railRef = useRef<HTMLElement>(null);
   /** Holds both the rail and the grid: the drag's touch listener lives here. */
   const boardRef = useRef<HTMLDivElement>(null);
-  const prevGridLength = useRef(0);
+  const prevGridIds = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (profiles.length === 0) {
@@ -206,10 +206,13 @@ export const BoardPage: React.FC = () => {
    * identical to that rule — the count grew — so coming out of a folder
    * dumped you at the bottom of the board, below every folder on it.
    *
-   * The count is therefore tracked per location, and only a growth *within the
-   * same folder* counts as something being added. That is also gated to parent
+   * What is on the board is therefore tracked per location, and only something
+   * new *within the same folder* counts as being added. That is also gated to parent
    * mode, since nothing is added to a grid in child mode and a board should
    * never move on its own under a child.
+   *
+   * It goes to the card itself, not to the bottom. Cards take the first empty
+   * cell, which is often near the top, so the bottom could be away from it.
    */
   const prevLocation = useRef<string>('');
   useEffect(() => {
@@ -224,16 +227,21 @@ export const BoardPage: React.FC = () => {
         // sliding under someone who has just tapped a folder is motion for its
         // own sake.
         mainRef.current?.scrollTo({ top: 0 });
-    } else if (isEditMode && gridItems.length > prevGridLength.current) {
-        // A card was just added — bring it into view.
-        setTimeout(() => {
-            mainRef.current?.scrollTo({ top: mainRef.current.scrollHeight, behavior: 'smooth' });
-        }, 100);
+    } else if (isEditMode) {
+        // One new item is something the parent just added. Several at once,
+        // such as the starter words, have no single place to go to.
+        const added = gridCells.flatMap((c, slot) => (c && !prevGridIds.current.has(c.id) ? [slot] : []));
+        if (added.length === 1) {
+            setTimeout(() => {
+                mainRef.current?.querySelector(`[data-drop-slot="${added[0]}"]`)
+                    ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }, 100);
+        }
     }
 
     prevLocation.current = location;
-    prevGridLength.current = gridItems.length;
-  }, [gridItems.length, currentFolderId, currentBoardId, isEditMode]);
+    prevGridIds.current = new Set(gridItems.map(i => i.id));
+  }, [gridCells, gridItems, currentFolderId, currentBoardId, isEditMode]);
 
   /**
    * The scan sequence: core rail first, then the grid row-major. The rail is a

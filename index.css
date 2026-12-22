@@ -441,6 +441,8 @@ body {
 /* In parent mode a held card lifts for dragging. Without this the same hold
  * selects the label text or opens the browser's image menu instead. */
 [data-editing] [data-part="cell"] {
+  /* Bringing a cell into view must clear parent mode's fixed bottom bar. */
+  scroll-margin: 1rem 0 9rem;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;

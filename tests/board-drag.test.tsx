@@ -270,6 +270,46 @@ describe('BoardPage drag to reorder', () => {
   });
 });
 
+describe('bringing a new card into view', () => {
+  const scrolled = vi.fn();
+  beforeEach(() => {
+    vi.useFakeTimers(); scrolled.mockClear();
+    Element.prototype.scrollIntoView = function (this: Element) { scrolled((this as HTMLElement).dataset.dropSlot); };
+  });
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  const show = (cells: unknown[]) => { ctx.gridCells = cells; ctx.gridItems = cells.filter(Boolean); };
+  const settle = () => act(() => { vi.advanceTimersByTime(300); });
+
+  it('scrolls to the card itself, wherever it landed', () => {
+    ctx = makeCtx(true);
+    const { rerender } = render(<BoardPage />);
+    settle();
+    expect(scrolled).not.toHaveBeenCalled();
+    show([card('a'), card('new'), folder]);
+    rerender(<BoardPage />);
+    settle();
+    expect(scrolled.mock.calls).toEqual([['1']]);
+  });
+
+  it('stays put when a card leaves, in child mode, and when many arrive at once', () => {
+    ctx = makeCtx(true);
+    const view = render(<BoardPage />);
+    show([null, null, folder]);
+    view.rerender(<BoardPage />);
+    settle();
+    show([card('x'), card('y'), folder]);
+    view.rerender(<BoardPage />);
+    settle();
+    ctx.isEditMode = false;
+    view.rerender(<BoardPage />);
+    show([card('x'), card('y'), folder, card('z')]);
+    view.rerender(<BoardPage />);
+    settle();
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+});
+
 describe('side column labels', () => {
   afterEach(() => { cleanup(); });
 
