@@ -17,8 +17,8 @@ move apps on a phone's home screen.
 
 - Reordering the sentence bar. It is used by the child in child mode, so it is its own
   design. Next step after this one.
-- Dragging between the rail and the board, or into a folder. "Move" in the edit menu
-  already moves a card to another folder.
+- Dragging between the rail and the board. (Dropping a card on a folder was added on
+  2026-12-22: it goes inside, with undo. Folders still trade places.)
 - Undo. Dragging the card back is the undo.
 
 ## Anti-goals

@@ -213,6 +213,7 @@ export type TranslationKey =
   | 'forms.title'
   | 'forms.edit_label'
   | 'forms.edit_hint'
+  | 'common.undo'
   | 'keyboard.title'
   | 'keyboard.placeholder'
   | 'keyboard.hint'
@@ -596,6 +597,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'forms.title': 'Word forms',
     'forms.edit_label': 'Other wordings',
     'forms.edit_hint': 'One per line, e.g. wants, wanted, wanting. The child picks from these on the card.',
+    'common.undo': 'Undo',
     'keyboard.title': 'Spell a word',
     'keyboard.placeholder': 'Type here',
     'keyboard.hint': 'Suggestions from your own cards appear here',
@@ -987,6 +989,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'forms.title': 'Формы слова',
     'forms.edit_label': 'Другие формы',
     'forms.edit_hint': 'По одной в строке, например: хочу, хотел, хочет. Ребёнок выбирает их на карточке.',
+    'common.undo': 'Отменить',
     'keyboard.title': 'Написать слово',
     'keyboard.placeholder': 'Введите текст',
     'keyboard.hint': 'Здесь появятся подсказки из ваших карточек',
@@ -1378,6 +1381,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'forms.title': 'Formes du mot',
     'forms.edit_label': 'Autres formulations',
     'forms.edit_hint': 'Une par ligne, par exemple : veut, voulait, voulant. L\'enfant choisit parmi elles sur la carte.',
+    'common.undo': 'Annuler',
     'keyboard.title': 'Écrire un mot',
     'keyboard.placeholder': 'Tapez ici',
     'keyboard.hint': 'Les suggestions viennent de vos propres cartes',
@@ -1769,6 +1773,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'forms.title': 'Formas de la palabra',
     'forms.edit_label': 'Otras formas',
     'forms.edit_hint': 'Una por línea, por ejemplo: quiere, quería, queriendo. El niño elige entre ellas en la tarjeta.',
+    'common.undo': 'Deshacer',
     'keyboard.title': 'Escribir una palabra',
     'keyboard.placeholder': 'Escribe aquí',
     'keyboard.hint': 'Las sugerencias vienen de tus propias tarjetas',
@@ -2160,6 +2165,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'forms.title': 'Wortformen',
     'forms.edit_label': 'Andere Formen',
     'forms.edit_hint': 'Eine pro Zeile, z. B. will, wollte, gewollt. Das Kind wählt auf der Karte daraus.',
+    'common.undo': 'Rückgängig',
     'keyboard.title': 'Ein Wort buchstabieren',
     'keyboard.placeholder': 'Hier tippen',
     'keyboard.hint': 'Vorschläge aus Ihren eigenen Karten erscheinen hier',

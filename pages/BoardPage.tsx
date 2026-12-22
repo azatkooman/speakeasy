@@ -5,6 +5,7 @@ import { Home, ChevronRight, CornerUpLeft, Plus, FolderPlus, ArrowLeft, ArrowRig
 import SentenceStrip from '../components/SentenceStrip.tsx';
 import LearningBoard, { learningScanStops } from '../components/learning/LearningBoard.tsx';
 import { useLearningCards } from '../utils/useLearningCards.ts';
+import { wordFormOf } from '../utils/typedWords.ts';
 import { usesChildScreen, liveFavorites, nextStep, shouldOfferLearning, favoritePicks } from '../utils/learning.ts';
 import StepStartScreen from '../components/learning/StepStartScreen.tsx';
 import StepMap from '../components/learning/StepMap.tsx';
@@ -38,6 +39,7 @@ import SettingsModal from '../components/SettingsModal.tsx';
 import BoardsModal from '../components/BoardsModal.tsx';
 import WordFormsModal from '../components/WordFormsModal.tsx';
 import KeyboardModal from '../components/KeyboardModal.tsx';
+import UndoBar from '../components/UndoBar.tsx';
 import SearchOverlay from '../components/SearchOverlay.tsx';
 
 // Updated Color definitions for the "Framed" style
@@ -456,10 +458,34 @@ export const BoardPage: React.FC = () => {
       };
   })();
 
+  /** The folder a grid item would go into if dropped on this cell. Folders only trade places. */
+  const folderUnder = (itemId: string | undefined, slot: number): Category | undefined => {
+      const held = gridCells.find(c => c && c.id === itemId);
+      const target = gridCells[slot];
+      return held && held.type !== 'folder' && target?.type === 'folder' ? target : undefined;
+  };
+  /** The last card dropped into a folder, for as long as it can be undone. */
+  const [filed, setFiled] = useState<{ key: number; cardId: string; text: string; from: string; slot: number } | null>(null);
+  useEffect(() => { setFiled(null); }, [isEditMode, currentBoardId]);
+  const nameOf = (i: { label: string; labelKey?: string }) => (i.labelKey ? t(i.labelKey as TranslationKey) : i.label);
+  const fileInFolder = async (itemId: string, folder: Category) => {
+      const slot = gridCells.findIndex(c => c && c.id === itemId);
+      const card = gridCells[slot] as AACItem;
+      await moveItemToFolder(card, 'card', folder.id);
+      setFiled({ key: Date.now(), cardId: card.id, text: `${nameOf(card)} → ${nameOf(folder)}`, from: card.category, slot });
+  };
+  const undoFiling = async () => {
+      if (!filed) return;
+      // Read it again: it may have been edited, or deleted, since the drop.
+      const card = library.find(i => i.id === filed.cardId);
+      setFiled(null);
+      if (card) await moveItemToFolder(card, 'card', filed.from, filed.slot);
+  };
+
   /**
-   * Hold a card, drag it onto another cell to swap them, or onto an empty cell
-   * to move it there. Drops go through runReorder for the same reason the
-   * arrows in the edit sheet do. Off during search, where slots mean nothing.
+   * Hold a card, drag it onto another cell to swap them, onto an empty cell to
+   * move it there, or a card onto a folder to put it inside. Drops go through
+   * runReorder for the same reason the arrows in the edit sheet do. Off during search, where slots mean nothing.
    */
   const { cellProps, drag, isDragActive } = useDragReorder({
       enabled: isEditMode && !isSearchActive,
@@ -467,10 +493,13 @@ export const BoardPage: React.FC = () => {
       // during the hold reloads the board, and that slot may hold another card.
       onDrop: (zone, _from, to, itemId) => {
           if (!itemId) return;
+          const folder = zone === 'grid' ? folderUnder(itemId, to) : undefined;
+          if (folder) { runReorder(() => fileInFolder(itemId, folder)); return; }
           runReorder(() => zone === 'grid'
               ? moveGridItemToSlot(itemId, to)
               : moveCoreItemToIndex(itemId, to));
       },
+      dropsInto: (zone, itemId, to) => zone === 'grid' && !!folderUnder(itemId, to),
       scrollContainers: { grid: mainRef, rail: railRef },
       touchRoot: boardRef,
   });
@@ -478,6 +507,8 @@ export const BoardPage: React.FC = () => {
   const dragClass = (zone: DropZone, slot: number, rounded: string) => {
       if (!drag || drag.zone !== zone) return '';
       if (slot === drag.fromSlot) return 'opacity-40';
+      // Much stronger than the ring for trading places: the card is about to leave this screen.
+      if (slot === drag.overSlot && drag.into) return `ring-8 ring-primary scale-105 z-30 transition-transform ${rounded}`;
       if (slot === drag.overSlot) return `ring-4 ring-primary ring-offset-2 ${rounded}`;
       return '';
   };
@@ -727,7 +758,7 @@ export const BoardPage: React.FC = () => {
                         // FolderCard's own root instead, one level down, so a folder
                         // cell and a card cell were sized by two different rules and
                         // came out 14px apart in the same row.
-                        <div key={folder.id} data-part="cell" data-theme-color={folder.colorTheme || 'slate'} {...cellProps('grid', index, true, folder.id)} className={`relative aspect-[4/5] ${inFocusedRow ? 'ring-4 ring-sky-500/60 rounded-3xl' : ''} ${foundItemId === folder.id ? 'ring-4 ring-amber-400 ring-offset-2 rounded-3xl z-20' : ''} ${dragClass('grid', index, 'rounded-3xl')}`}>
+                        <div key={folder.id} data-part="cell" data-theme-color={folder.colorTheme || 'slate'} data-drop-into={(drag?.zone === 'grid' && drag.into && drag.overSlot === index) || undefined} {...cellProps('grid', index, true, folder.id)} className={`relative aspect-[4/5] ${inFocusedRow ? 'ring-4 ring-sky-500/60 rounded-3xl' : ''} ${foundItemId === folder.id ? 'ring-4 ring-amber-400 ring-offset-2 rounded-3xl z-20' : ''} ${dragClass('grid', index, 'rounded-3xl')}`}>
                             <FolderCard 
                                 folder={folder} 
                                 isScanFocused={scanner.focusedId === `folder:${folder.id}`}
@@ -885,6 +916,10 @@ export const BoardPage: React.FC = () => {
         </div>
       )}
 
+      {isEditMode && filed && (
+        <UndoBar key={filed.key} text={filed.text} onUndo={() => runReorder(undoFiling)} onDismiss={() => setFiled(null)} t={t} />
+      )}
+
       <HistoryModal isOpen={isHistoryOpen} onClose={() => setIsHistoryOpen(false)} entries={isHistoryOpen ? readHistory(currentProfileId) : []} library={library} onSelectSentence={setSentenceFromHistory} t={t} />
       <CreateSelectionModal isOpen={isCreateSelectionOpen} onClose={() => setIsCreateSelectionOpen(false)} onSelectCard={() => { setIsCreateSelectionOpen(false); setEditingItem(null); setIsCreateModalOpen(true); }} onSelectFolder={() => { setIsCreateSelectionOpen(false); setEditingFolder(null); setIsFolderModalOpen(true); }} onSelectLink={() => { setIsCreateSelectionOpen(false); setIsLinkBoardModalOpen(true); }} t={t} />
       <CreateCardModal railShown={railShown} voiceRate={settings.voiceRate} voicePitch={settings.voicePitch} speechVoiceLang={settings.speechVoiceLang} isOpen={isCreateModalOpen} onClose={() => {
@@ -956,9 +991,7 @@ export const BoardPage: React.FC = () => {
             const base = formsCard.labelKey ? t(formsCard.labelKey as TranslationKey) : formsCard.label;
             // The base word is the card itself: its own recording and spoken form.
             if (text === base) { selectItem(formsCard); return; }
-            // A form keeps the card's id so later edits and deletes still reach
-            // it, but not its recording: "went" must not play the "go" clip.
-            selectItem({ ...formsCard, label: text, labelKey: undefined, textToSpeak: text, audioUrl: undefined });
+            selectItem(wordFormOf(formsCard, text));
         }}
         t={t}
       />

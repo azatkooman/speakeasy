@@ -23,7 +23,8 @@ const cellAt = (x: number): Element | null => {
 
 let latest: { drag: DragState | null; isDragActive: () => boolean } | null = null;
 
-const Board = ({ enabled, onDrop, onCellClick, ids = ['a', 'b', 'c'] }: {
+const Board = ({ enabled, onDrop, onCellClick, dropsInto, ids = ['a', 'b', 'c'] }: {
+  dropsInto?: (zone: DropZone, itemId: string | undefined, to: number) => boolean;
   enabled: boolean;
   onDrop: (zone: DropZone, from: number, to: number, itemId: string | undefined) => void;
   onCellClick?: () => void;
@@ -34,7 +35,7 @@ const Board = ({ enabled, onDrop, onCellClick, ids = ['a', 'b', 'c'] }: {
   const rail = useRef<HTMLElement | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
   const { cellProps, drag, isDragActive } = useDragReorder({
-    enabled, onDrop, scrollContainers: { grid, rail }, touchRoot: root,
+    enabled, onDrop, dropsInto, scrollContainers: { grid, rail }, touchRoot: root,
   });
   latest = { drag, isDragActive };
   return (
@@ -76,7 +77,7 @@ describe('useDragReorder', () => {
     wait(399);
     expect(latest!.drag).toBeNull();
     wait(1);
-    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 0, overSlot: 0 });
+    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 0, overSlot: 0, into: false });
     expect(latest!.isDragActive()).toBe(true);
   });
 
@@ -96,7 +97,7 @@ describe('useDragReorder', () => {
     down(getByTestId('btn-0'), 50);
     wait(400);
     move(250);
-    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 0, overSlot: 2 });
+    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 0, overSlot: 2, into: false });
     up(250);
     expect(onDrop).toHaveBeenCalledTimes(1);
     expect(onDrop).toHaveBeenCalledWith('grid', 0, 2, 'a');
@@ -259,13 +260,28 @@ describe('useDragReorder', () => {
     expect(onDrop).not.toHaveBeenCalled();
   });
 
+  it('shrinks the card in hand over a cell it would go into, and grows it back', () => {
+    const { getByTestId } = render(<Board enabled onDrop={() => {}} dropsInto={(_z, id, to) => id === 'a' && to === 1} />);
+    const ghostScale = () => Number(/scale\(([\d.]+)\)/.exec(document.querySelector<HTMLElement>('[data-drag-ghost]')!.style.transform)![1]);
+    down(getByTestId('btn-0'), 50);
+    wait(400);
+    expect(ghostScale()).toBeGreaterThan(1);
+    act(() => { move(150); });
+    expect(latest!.drag!.into).toBe(true);
+    expect(ghostScale()).toBeLessThan(0.6);
+    act(() => { move(250); });
+    expect(latest!.drag!.into).toBe(false);
+    expect(ghostScale()).toBeGreaterThan(1);
+    act(() => { up(250); });
+  });
+
   it('drops only within the same zone', () => {
     const onDrop = vi.fn();
     const { getByTestId } = render(<Board enabled onDrop={onDrop} />);
     down(getByTestId('btn-1'), 150);
     wait(400);
     move(550);
-    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 1, overSlot: null });
+    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 1, overSlot: null, into: false });
     up(550);
     expect(onDrop).not.toHaveBeenCalled();
     expect(latest!.drag).toBeNull();

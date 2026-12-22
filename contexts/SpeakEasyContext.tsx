@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { exportProfile, importProfile, parseBackup, serializeBackup, backupFilename, ImportResult } from '../services/backup';
 import { saveTextFile, readTextFile, type SavedTo } from '../utils/fileTransfer';
+import { buildVocabulary, findWord, type VocabularyWord } from '../utils/typedWords';
 import { AACItem, Category, Board, ChildProfile, AppSettings, ColorTheme, GridSize, SearchHit, LearningState } from '../types.ts';
 import { TranslationKey, getTranslation } from '../services/translations.ts';
 import { 
@@ -104,17 +105,18 @@ interface SpeakEasyContextType {
   exportCurrentProfile: () => Promise<{ filename: string; bytes: number; missingAssets: number; savedTo: SavedTo }>;
   /** Read a backup in as a NEW child, and switch to it. Never overwrites. */
   importProfileFile: (file: File) => Promise<ImportResult>;
-  moveItemToFolder: (item: AACItem | Category, type: 'card' | 'folder', targetFolderId: string) => Promise<void>;
+  /** Lands in `slot` if it is given and free, otherwise in the first free cell. */
+  moveItemToFolder: (item: AACItem | Category, type: 'card' | 'folder', targetFolderId: string, slot?: number) => Promise<void>;
 
   /**
    * The single entry point a cell should call. Applies auditory preview if it
    * is on, and otherwise commits straight away.
    */
   selectItem: (item: AACItem) => void;
-  /** Adds a spelled word to the sentence as a text-only item. */
+  /** Adds a spelled word to the sentence: the card for it if there is one, otherwise text. */
   addTypedWord: (text: string) => void;
   /** Every label and word form in this profile — the keyboard's prediction source. */
-  vocabulary: string[];
+  vocabulary: VocabularyWord[];
   /** Card currently armed by auditory preview, for a visual cue. */
   previewItemId: string | null;
   addToSentence: (item: AACItem) => void;
@@ -1136,8 +1138,9 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       await moveGridItemToSlot(itemId, from + direction);
   };
 
-  const moveItemToFolder = async (item: any, type: 'card'|'folder', targetId: string) => {
-     // Land in the target folder's first free cell.
+  const moveItemToFolder = async (gridItem: any, type: 'card'|'folder', targetId: string, wantedSlot?: number) => {
+     // `type` marks what a grid cell holds; it is not part of the record.
+     const { type: _type, ...item } = gridItem;
      const taken = new Set(
          library
              .filter(i => i.boardId === currentBoardId && i.category === targetId && !i.isCore && i.id !== item.id)
@@ -1147,7 +1150,7 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                  .map(c => c.slot))
              .filter((s): s is number => typeof s === 'number')
      );
-     let slot = 0;
+     let slot = wantedSlot !== undefined && !taken.has(wantedSlot) ? wantedSlot : 0;
      while (taken.has(slot)) slot++;
 
      if (type === 'card') await saveItem({ ...item, category: targetId, slot });
@@ -1240,7 +1243,8 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   /**
-   * A spelled word joins the sentence as a text-only item. It carries no image
+   * A spelled word that is one of the child's cards joins as that card, with its
+   * picture and the parent's recording. Any other word joins as text: no image
    * and no board, so it is never written to the library — it exists only for
    * the length of this sentence.
    */
@@ -1248,7 +1252,7 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const trimmed = text.trim();
       if (!trimmed) return;
       if (settings.maxSentenceLength > 0 && sentence.length >= settings.maxSentenceLength) return;
-      const item: AACItem = {
+      const item: AACItem = findWord(vocabulary, trimmed)?.card ?? {
           id: `typed:${crypto.randomUUID()}`,
           profileId: currentProfileId,
           boardId: currentBoardId,
@@ -1262,15 +1266,10 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       playItemSound(item);
   };
 
-  const vocabulary = useMemo(() => {
-      const words = new Set<string>();
-      library.forEach(i => {
-          const label = i.labelKey ? t(i.labelKey as TranslationKey) : i.label;
-          if (label) words.add(label);
-          (i.forms || []).forEach(f => { if (f) words.add(f); });
-      });
-      return [...words].sort((a, b) => a.localeCompare(b));
-  }, [library, settings.language]);
+  const vocabulary = useMemo(
+      () => buildVocabulary(library, currentBoardId, i => (i.labelKey ? t(i.labelKey as TranslationKey) : i.label)),
+      [library, currentBoardId, settings.language],
+  );
 
   const removeFromSentence = (idx: number) => {
       if (isPlaying) stopPlayback();

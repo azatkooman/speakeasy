@@ -56,7 +56,7 @@ const dragTo = (target: HTMLElement, from: HTMLElement = cell('grid', 0)) => {
   hold();
   fireEvent.pointerMove(window, ptr);
   fireEvent.pointerUp(window, ptr);
-  act(() => { vi.runAllTimers(); });
+  act(() => { vi.advanceTimersByTime(500); });
 };
 
 /**
@@ -102,6 +102,67 @@ describe('BoardPage drag to reorder', () => {
     dragTo(cell('rail', 1), cell('rail', 0));
     expect(ctx.moveCoreItemToIndex).toHaveBeenCalledWith('yes', 1);
     expect(ctx.moveGridItemToSlot).not.toHaveBeenCalled();
+  });
+
+  describe('dropping on a folder', () => {
+    const intoFolder = async () => {
+      ctx = makeCtx(true);
+      ctx.library = [card('a', { slot: 0 })];
+      ctx.moveItemToFolder = vi.fn(() => Promise.resolve());
+      const view = render(<BoardPage />);
+      dragTo(cell('grid', 2));
+      await act(async () => {});
+      return view;
+    };
+    const status = () => document.querySelector('[data-undo-bar]');
+
+    it('puts a card inside instead of trading places, and offers undo', async () => {
+      await intoFolder();
+      expect(ctx.moveItemToFolder).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), 'card', 'f1');
+      expect(ctx.moveGridItemToSlot).not.toHaveBeenCalled();
+      expect(status()!.textContent).toContain('a → Food');
+      fireEvent.click(status()!.querySelector('button')!);
+      await act(async () => {});
+      expect(ctx.moveItemToFolder).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'a' }), 'card', 'root', 0);
+      expect(status()).toBeNull();
+    });
+
+    it('the undo message goes away by itself, and with parent mode', async () => {
+      const view = await intoFolder();
+      act(() => { vi.advanceTimersByTime(7000); });
+      expect(status()).not.toBeNull();
+      act(() => { vi.advanceTimersByTime(2000); });
+      expect(status()).toBeNull();
+      view.unmount();
+      const again = await intoFolder();
+      ctx.isEditMode = false;
+      again.rerender(<BoardPage />);
+      expect(status()).toBeNull();
+    });
+
+    it('lights up the folder under the card, and only a folder', () => {
+      ctx = makeCtx(true);
+      render(<BoardPage />);
+      const over = (slot: number) => { document.elementFromPoint = () => cell('grid', slot); fireEvent.pointerMove(window, ptr); };
+      document.elementFromPoint = () => cell('grid', 0);
+      fireEvent.pointerDown(cell('grid', 0), ptr);
+      hold();
+      over(2);
+      expect(cell('grid', 2).hasAttribute('data-drop-into')).toBe(true);
+      over(1);
+      expect(cell('grid', 2).hasAttribute('data-drop-into')).toBe(false);
+      expect(cell('grid', 1).hasAttribute('data-drop-into')).toBe(false);
+      fireEvent.pointerUp(window, ptr);
+    });
+
+    it('a folder dropped on a card still trades places', () => {
+      ctx = makeCtx(true);
+      ctx.moveItemToFolder = vi.fn(() => Promise.resolve());
+      render(<BoardPage />);
+      dragTo(cell('grid', 0), cell('grid', 2));
+      expect(ctx.moveGridItemToSlot).toHaveBeenCalledWith('f1', 0);
+      expect(ctx.moveItemToFolder).not.toHaveBeenCalled();
+    });
   });
 
   it('stops the board scrolling under a dragged card in the grid and the rail', () => {

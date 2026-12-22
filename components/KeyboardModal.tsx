@@ -3,13 +3,14 @@ import { X, Delete, CornerDownLeft, Keyboard as KeyboardIcon } from 'lucide-reac
 import { TranslationKey } from '../services/translations';
 import { AppLanguage } from '../types';
 import { getKeyboardLayout } from '../utils/keyboardLayouts';
+import { suggestWords, VocabularyWord } from '../utils/typedWords';
 import Dialog from './Dialog.tsx';
 
 interface KeyboardModalProps {
   isOpen: boolean;
   onClose: () => void;
   /** Every word the child's own vocabulary contains — the prediction source. */
-  vocabulary: string[];
+  vocabulary: VocabularyWord[];
   onSubmit: (text: string) => void;
   /** Interface language — decides which layout opens by default. */
   language: AppLanguage;
@@ -38,22 +39,7 @@ const KeyboardModal: React.FC<KeyboardModalProps> = ({ isOpen, onClose, vocabula
   // Closing discards a half-typed word rather than showing it again on reopen.
   useEffect(() => { if (!isOpen) setText(''); }, [isOpen]);
 
-  const suggestions = useMemo(() => {
-    const frag = text.trim().toLowerCase();
-    if (!frag) return [];
-    const seen = new Set<string>();
-    const out: string[] = [];
-    // Prefix matches first, then anything containing the fragment.
-    for (const pass of [0, 1]) {
-      for (const w of vocabulary) {
-        const lower = w.toLowerCase();
-        const hit = pass === 0 ? lower.startsWith(frag) : lower.includes(frag);
-        if (hit && !seen.has(lower)) { seen.add(lower); out.push(w); }
-        if (out.length >= 6) return out;
-      }
-    }
-    return out;
-  }, [text, vocabulary]);
+  const suggestions = useMemo(() => suggestWords(vocabulary, text), [text, vocabulary]);
 
   const commit = (value: string) => {
     const v = value.trim();
@@ -114,16 +100,20 @@ const KeyboardModal: React.FC<KeyboardModalProps> = ({ isOpen, onClose, vocabula
 
         {/* Prediction row. Reserved height so the keys never jump as words
             appear and disappear under the user's finger. */}
-        <div className="h-14 flex items-center gap-2 px-3 overflow-x-auto no-scrollbar border-b border-slate-100">
+        <div className="h-16 flex items-center gap-2 px-3 overflow-x-auto no-scrollbar border-b border-slate-100">
           {suggestions.length === 0 ? (
             <span className="text-xs font-medium text-slate-300 px-1">{t('keyboard.hint')}</span>
           ) : suggestions.map(w => (
             <button
-              key={w}
-              onClick={() => commit(w)}
-              className="shrink-0 px-4 py-2 rounded-xl bg-primary/10 text-primary font-bold border-2 border-primary/20 hover:bg-primary/20 active:scale-95 transition-all"
+              key={w.text}
+              onClick={() => commit(w.text)}
+              className="shrink-0 h-12 px-3 flex items-center gap-2 rounded-xl bg-primary/10 text-primary font-bold border-2 border-primary/20 hover:bg-primary/20 active:scale-95 transition-all"
             >
-              {w}
+              {/* The word names the button, so the picture is decoration. */}
+              {w.card?.imageUrl && (
+                <img src={w.card.imageUrl} alt="" className={`w-9 h-9 rounded-lg bg-white ${w.card.imageFit === 'contain' ? 'object-contain' : 'object-cover'}`} />
+              )}
+              <span>{w.text}</span>
             </button>
           ))}
         </div>

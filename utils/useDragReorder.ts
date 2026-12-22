@@ -9,6 +9,8 @@ export interface DragState {
   fromSlot: number;
   /** The same-zone cell under the finger, or null when over anything else. */
   overSlot: number | null;
+  /** True when letting go would put the item inside that cell, not trade places. */
+  into: boolean;
 }
 
 type ScrollContainers = {
@@ -24,6 +26,8 @@ interface Options {
    * hold reloads the board, and fromSlot may then hold a different item.
    */
   onDrop: (zone: DropZone, fromSlot: number, toSlot: number, itemId: string | undefined) => void;
+  /** Whether dropping this item on that cell puts it inside, as with a card on a folder. */
+  dropsInto?: (zone: DropZone, itemId: string | undefined, toSlot: number) => boolean;
   scrollContainers: ScrollContainers;
   /**
    * The narrowest element that holds every draggable cell. The listener that
@@ -43,6 +47,8 @@ const EDGE_PX = 60;
 /** Fastest auto-scroll, reached at the very edge. */
 const MAX_SCROLL_PX = 12;
 const GHOST_SCALE = 1.05;
+/** Small enough to see the folder the card is about to go into. */
+const GHOST_INTO_SCALE = 0.45;
 /**
  * How long after a lift a click still counts as the lift's own. Android sends
  * the click after a touch from a separate gesture event, so it can land well
@@ -58,6 +64,7 @@ interface Session {
   fromSlot: number;
   itemId: string | undefined;
   overSlot: number | null;
+  into: boolean;
   cell: HTMLElement;
   startX: number;
   startY: number;
@@ -78,7 +85,7 @@ const hitTest = (zone: DropZone, x: number, y: number): number | null => {
   return Number.isFinite(slot) ? slot : null;
 };
 
-const makeGhost = (cell: HTMLElement): HTMLElement => {
+const makeGhost = (cell: HTMLElement, x: number, y: number): HTMLElement => {
   const rect = cell.getBoundingClientRect();
   const ghost = cell.cloneNode(true) as HTMLElement;
   // The copy must never count as a drop target.
@@ -97,6 +104,8 @@ const makeGhost = (cell: HTMLElement): HTMLElement => {
     zIndex: '100',
     opacity: '0.9',
     willChange: 'transform',
+    // Grows and shrinks around the finger, so it never slips out from under it.
+    transformOrigin: `${x - rect.left}px ${y - rect.top}px`,
   });
   return ghost;
 };
@@ -109,6 +118,7 @@ const makeGhost = (cell: HTMLElement): HTMLElement => {
 const createController = (
   setDrag: (d: DragState | null) => void,
   getOnDrop: () => Options['onDrop'],
+  getDropsInto: () => Options['dropsInto'],
   getContainers: () => ScrollContainers,
 ) => {
   let session: Session | null = null;
@@ -121,13 +131,15 @@ const createController = (
     const over = hitTest(s.zone, s.x, s.y);
     if (over === s.overSlot) return;
     s.overSlot = over;
-    setDrag({ zone: s.zone, fromSlot: s.fromSlot, overSlot: over });
+    s.into = over !== null && over !== s.fromSlot && !!getDropsInto()?.(s.zone, s.itemId, over);
+    placeGhost(s);
+    setDrag({ zone: s.zone, fromSlot: s.fromSlot, overSlot: over, into: s.into });
   };
 
   const placeGhost = (s: Session) => {
     if (s.ghost) {
       s.ghost.style.transform =
-        `translate(${s.x - s.startX}px, ${s.y - s.startY}px) scale(${GHOST_SCALE})`;
+        `translate(${s.x - s.startX}px, ${s.y - s.startY}px) scale(${s.into ? GHOST_INTO_SCALE : GHOST_SCALE})`;
     }
   };
 
@@ -207,12 +219,12 @@ const createController = (
       Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
     } catch { /* no haptics on the web */ }
 
-    s.ghost = makeGhost(s.cell);
+    s.ghost = makeGhost(s.cell, s.startX, s.startY);
     placeGhost(s);
     document.body.appendChild(s.ghost);
 
     s.overSlot = s.fromSlot;
-    setDrag({ zone: s.zone, fromSlot: s.fromSlot, overSlot: s.fromSlot });
+    setDrag({ zone: s.zone, fromSlot: s.fromSlot, overSlot: s.fromSlot, into: false });
     s.frame = requestAnimationFrame(autoScroll);
   };
 
@@ -276,6 +288,7 @@ const createController = (
       fromSlot: slot,
       itemId,
       overSlot: null,
+      into: false,
       cell: e.currentTarget as HTMLElement,
       startX: e.clientX,
       startY: e.clientY,
@@ -313,18 +326,21 @@ const preventContextMenu = (e: React.MouseEvent) => e.preventDefault();
  * board is never mistaken for a drag. Empty grid cells pass draggable=false:
  * they are drop targets only.
  */
-export const useDragReorder = ({ enabled, onDrop, scrollContainers, touchRoot }: Options) => {
+export const useDragReorder = ({ enabled, onDrop, dropsInto, scrollContainers, touchRoot }: Options) => {
   const [drag, setDrag] = useState<DragState | null>(null);
   const onDropRef = useRef(onDrop);
+  const dropsIntoRef = useRef(dropsInto);
   const containersRef = useRef(scrollContainers);
   useEffect(() => {
     onDropRef.current = onDrop;
+    dropsIntoRef.current = dropsInto;
     containersRef.current = scrollContainers;
   });
 
   const [controller] = useState(() => createController(
     setDrag,
     () => onDropRef.current,
+    () => dropsIntoRef.current,
     () => containersRef.current,
   ));
 
