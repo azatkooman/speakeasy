@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import React from 'react';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 import CreateCardModal from '../components/CreateCardModal';
 
 // Anything the editor reads from the app context is a no-op here.
@@ -30,5 +30,17 @@ describe('the card editor when the side column is hidden', () => {
     cleanup();
     open(true);
     expect(screen.queryByText('modal.create.core_hidden')).toBeNull();
+  });
+});
+
+describe('the color picker in the card editor', () => {
+  afterEach(cleanup);
+
+  it('names the chosen color once, in full, and offers all nine', () => {
+    open();
+    expect(document.querySelectorAll('button[aria-label^="fitzgerald."]')).toHaveLength(9);
+    fireEvent.click(screen.getByLabelText('fitzgerald.verbs'));
+    expect(document.body.textContent!.split('fitzgerald.verbs:').length - 1).toBe(1);
+    expect(document.body.textContent!.match(/fitzgerald\.verbs(?!_desc)/g)).toHaveLength(1);
   });
 });

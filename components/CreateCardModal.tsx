@@ -551,24 +551,20 @@ const CreateCardModal: React.FC<CreateCardModalProps> = ({ isOpen, onClose, onSa
 
                {/* Color Theme Selector */}
                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                        <Palette size={14} className="text-slate-400"/>
-                        {t('folder.color_label')}
-                    </label>
-                    {activeTheme && (
-                         <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md truncate max-w-[50%]">
-                            {t(activeTheme.labelKey)}
-                         </span>
-                    )}
-                  </div>
-                  <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar snap-x">
+                  <label className="text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2 mb-3">
+                      <Palette size={14} className="text-slate-400 flex-shrink-0"/>
+                      {t('folder.color_label')}
+                  </label>
+                  {/* Every color in view, in two rows. This used to be one row
+                      that scrolled sideways: it hid the last colors with nothing
+                      to say so, and cut the top off the chosen one. */}
+                  <div className="grid grid-cols-5 gap-y-3 justify-items-center">
                       {THEMES.map((c) => (
                           <button aria-label={t(c.labelKey)}
                             key={c.theme}
                             onClick={() => setColorTheme(c.theme)}
                             className={`
-                                flex-shrink-0 w-10 h-10 rounded-full border-2 transition-all relative snap-start
+                                w-10 h-10 rounded-full border-2 transition-all relative
                                 ${c.bg} ${c.border}
                                 ${colorTheme === c.theme ? 'scale-110 ring-2 ring-offset-2 ring-slate-400 shadow-md z-10' : 'opacity-70 hover:opacity-100 hover:scale-105'}
                             `}
@@ -578,9 +574,9 @@ const CreateCardModal: React.FC<CreateCardModalProps> = ({ isOpen, onClose, onSa
                           </button>
                       ))}
                   </div>
-                  <div className="mt-1 flex items-start gap-2 bg-blue-50 p-2.5 rounded-xl border border-blue-100">
+                  <div className="mt-3 flex items-start gap-2 bg-blue-50 p-2.5 rounded-xl border border-blue-100">
                         <Info size={14} className="text-blue-500 mt-0.5 flex-shrink-0" />
-                        <p className="text-[10px] sm:text-xs text-blue-700 leading-tight">
+                        <p className="text-xs text-blue-700 leading-tight">
                             {activeTheme ? (
                                 <>
                                     <span className="font-bold">{t(activeTheme.labelKey)}: </span>
