@@ -37,9 +37,11 @@ key), so it has to survive every visual change.
 **Communication**
 - Fixed grid with absolute slots; three grid densities (3×4, 4×6, 5×8)
 - A core-word rail pinned on screen inside every folder — roughly 80% of what anyone says
-- Sentence strip with playback, backspace, clear, and per-utterance history
+- Sentence strip with playback, backspace, clear, and per-utterance history. A past sentence plays
+  the parent's recordings again, unless the card has been renamed since
 - Word forms per card (`want` → `wants`, `wanted`), chosen from a badge rather than a long press
-- Spelling keyboard with predictions drawn from the child's own cards
+- Spelling keyboard with predictions drawn from the child's own cards, shown with their pictures. A
+  typed word that is a card adds the card itself, with its picture and recording
 - Text-to-speech, or a parent's own recorded audio per card
 
 **Access**
@@ -58,8 +60,10 @@ key), so it has to survive every visual change.
   child keeps their motor plan
 - Parent-mode action to add the starter words to a board that already exists, without moving
   anything on it
-- Export a child to one file and restore it on another device — the system share sheet on Android,
-  a download on the web. Slots are copied verbatim, and a restore always adds a new child rather
+- In parent mode, hold and drag a card to swap it with another, move it to an empty cell, or drop it
+  on a folder to put it inside, with undo. Folders only trade places
+- Export a child to one file and restore it on another device — the system share sheet on Android
+  and iOS, a download on the web. The app then says where the file went. Slots are copied verbatim, and a restore always adds a new child rather
   than overwriting one
 - Restore is offered on the Create Profile screen as well as in Settings, so a replacement tablet
   can be set up straight from a backup without inventing a throwaway child first
@@ -84,7 +88,7 @@ device — German, Kazakh, anything — without waiting for the interface to be 
 |---|---|
 | UI | React 19, TypeScript 5.8, Vite 6 |
 | Styling | Tailwind 3.4 (deliberately not v4 — the class renames aren't worth the churn) |
-| Native | Capacitor 8 (WebView wrapper, Android) — filesystem, share, haptics, splash, TTS |
+| Native | Capacitor 8 (WebView wrapper, Android and iOS) — filesystem, share, haptics, splash, TTS |
 | Storage | IndexedDB, `speakeasy_aac_db` schema v7 |
 | Tests | Vitest 4 with fake-indexeddb |
 | Symbols | ARASAAC, bundled locally |
@@ -140,6 +144,17 @@ your own upload keystore before uploading. Debug builds install alongside the Pl
 `com.azatkooman.speakeasy.debug` and are labelled *SpeakEasy Test* — a debug build can never replace
 a release-signed install, and forcing it would mean uninstalling and taking a child's boards with it.
 
+### iPhone and iPad
+
+Requires Xcode. Plugins come through Swift Package Manager, so CocoaPods is not needed.
+
+```bash
+npm run build && npx cap sync ios && open ios/App/App.xcodeproj
+```
+
+iOS moves the app's files to a new folder on every update. Saved paths are therefore pointed at the
+current folder when they are read; see `utils/assetPaths.ts`.
+
 ---
 
 ## Layout
@@ -156,6 +171,7 @@ tests/        16 suites, 118 tests
 scripts/      fetch-pictograms.mjs, build-review-sheet.mjs
 public/       94 bundled ARASAAC pictograms, manifest, icons
 android/      Capacitor Android project
+ios/          Capacitor iPhone and iPad project
 ```
 
 ### Files worth knowing about
@@ -296,7 +312,7 @@ Honest list, roughly in order of how much they matter:
   bigger badges.
 - **The keyboard and history dialogs are not scannable**, so switch scanning deliberately does not
   offer them — reaching a dialog you cannot operate or dismiss is worse than not reaching it.
-- **No VoiceOver or TalkBack pass on a real device.** The iOS platform is not in the project.
+- **No VoiceOver or TalkBack pass on a real device.** The iPhone and iPad app is not in the App Store yet.
 - **No UI tests.**
 
 ---
