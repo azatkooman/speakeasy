@@ -1,22 +1,25 @@
-// Captures the six Play Store screens from the running dev server, once per
+// Captures the store screens from the running dev server, once per
 // language, each in a fresh headless Chrome profile.
 //
 //   node store/screenshots/capture.mjs --out <dir> --photo <file> [--locale de-DE]
-//                                      [--width 412 --height 732 --scale 3]
+//                                      [--device phone|tablet|iphone|ipad]
 //
-// Writes <dir>/<locale>/raw/<name>.png for each name in SHOTS.
+// Writes <dir>/<locale>/<raw folder>/<name>.png for each shot of that device
+// (see devices.mjs).
 // Needs the `speakeasy-dev` server on http://127.0.0.1:5199.
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { launch, sleep } from './cdp.mjs';
+import { DEVICES } from './devices.mjs';
 
 export const LOCALES = { 'en-US': 'en', 'ru-RU': 'ru', 'fr-FR': 'fr', 'es-ES': 'es', 'de-DE': 'de' };
-export const SHOTS = ['01-board', '02-sentence', '03-rail', '04-own-photo', '05-own-voice', '06-drag', '07-languages'];
 
 const APP = 'http://127.0.0.1:5199/';
 const PROFILE_NAME = 'Sam';
 // Label typed on the "own photo" card. Must match what the photo shows.
+// Typed on the spelling keyboard. Each finds several of the starter words.
+const TYPED = { en: 'b', ru: 'к', fr: 'p', es: 'c', de: 's' };
 const PHOTO_LABEL = { en: 'Cup', ru: 'Чашка', fr: 'Tasse', es: 'Taza', de: 'Tasse' };
 
 const { values: args } = parseArgs({
@@ -24,26 +27,22 @@ const { values: args } = parseArgs({
     out: { type: 'string' },
     photo: { type: 'string' },
     locale: { type: 'string' },
-    width: { type: 'string', default: '412' },
-    height: { type: 'string', default: '732' },
-    scale: { type: 'string', default: '3' },
     device: { type: 'string', default: 'phone' },
   },
 });
-if (!args.out || !args.photo) {
-  console.error('Usage: capture.mjs --out <dir> --photo <file> [--locale de-DE]');
+const DEVICE = DEVICES[args.device];
+if (!args.out || !args.photo || !DEVICE) {
+  console.error('Usage: capture.mjs --out <dir> --photo <file> [--locale de-DE] [--device phone|tablet|iphone|ipad]');
   process.exit(2);
 }
 
 async function captureLocale(locale) {
   const code = LOCALES[locale];
-  const TABLET = args.device === 'tablet';
-  const dir = join(resolve(args.out), locale, TABLET ? 'raw-tablet' : 'raw');
+  const dir = join(resolve(args.out), locale, DEVICE.raw);
   mkdirSync(dir, { recursive: true });
-  const p = TABLET
-    ? await launch({ lang: locale, width: 1280, height: 720, scale: 1.5, mobile: false })
-    : await launch({ lang: locale, width: +args.width, height: +args.height, scale: +args.scale });
-  const shot = async (name) => { await sleep(700); await p.screenshot(join(dir, `${name}.png`)); console.log(`  ${locale}/${name}`); };
+  const p = await launch({ lang: locale, ...DEVICE.window });
+  const shot = async (name) => {
+    if (!DEVICE.shots.includes(name)) return; await sleep(700); await p.screenshot(join(dir, `${name}.png`)); console.log(`  ${locale}/${name}`); };
   const t = (key) => p.eval(`import('/services/translations.ts').then(m => m.getTranslation(${JSON.stringify(code)}, ${JSON.stringify(key)}))`);
   const aria = async (key) => `[aria-label=${JSON.stringify(await t(key))}]`;
   /** Centre of the visible element whose rendered text matches, ignoring case (CSS uppercase). */
@@ -75,6 +74,9 @@ async function captureLocale(locale) {
     await p.type(PROFILE_NAME);
     await p.click(await byText(await t('profile.create')));
     await sleep(2500);
+    // The full board, not the learning steps: those come last.
+    await p.click(await byText(await t('learning.question_no')));
+    await sleep(500);
 
     // Stop if the app did not come up in this locale's language.
     const childMode = (await t('mode.child')).toLowerCase();
@@ -93,6 +95,18 @@ async function captureLocale(locale) {
     await p.click(cell('rail', 1));
     await p.click(await byText(await t('vocab.juice')));
     await shot('02-sentence');
+    await p.click(await aria('strip.clear'));
+
+    // 08: the spelling keyboard, suggesting the child's own cards.
+    await p.click(cell('rail', 0));
+    await p.click(await aria('keyboard.open'));
+    await sleep(400);
+    await p.type(TYPED[code]);
+    // Every suggestion in the row must have its picture.
+    await p.waitFor(`(() => { const i = [...document.querySelectorAll('[role=dialog] img')]; return i.length >= 3 && i.every(e => e.complete && e.naturalWidth); })()`);
+    await shot('08-keyboard');
+    await p.click('[role=dialog] button');
+    await sleep(400);
     await p.click(await aria('strip.clear'));
 
     // 03: another folder, rail scrolled to show yes / no / stop.
@@ -125,7 +139,7 @@ async function captureLocale(locale) {
     await p.eval(`(() => { let el = document.querySelector('input[type=text]'); while (el && !(el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement; if (el) el.scrollTop = 0; })()`);
     await p.eval('document.activeElement?.blur()');
     await shot('04-own-photo');
-    await p.eval(`document.querySelector(${JSON.stringify(await aria('recorder.start_recording'))})?.scrollIntoView({ block: 'end' })`);
+    await p.eval(`document.querySelector(${JSON.stringify(await aria('recorder.start_recording'))})?.scrollIntoView({ block: 'center' })`);
     // If the label field is now half cut off at the top, scroll it fully out of view.
     await p.eval(`(() => {
       const input = document.querySelector('input[type=text]');
@@ -144,6 +158,27 @@ async function captureLocale(locale) {
     await sleep(700);
     await p.eval(`(() => { const b = [...document.querySelectorAll('button')].find(b => b.innerText.trim() === 'Deutsch'); b?.scrollIntoView({ block: 'center' }); })()`);
     await shot('07-languages');
+
+    // 09: the six learning steps. Turned on in the database, because the way
+    // there through the app is a guide of several pages.
+    if (DEVICE.shots.includes('09-learning')) {
+      await p.eval(`(async () => {
+        const db = await new Promise((r, j) => { const q = indexedDB.open('speakeasy_aac_db'); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); });
+        const all = (s) => new Promise((r) => { const q = db.transaction(s).objectStore(s).getAll(); q.onsuccess = () => r(q.result); });
+        const [profile] = await all('aac_profiles');
+        const favorites = (await all('aac_items')).filter((i) => ['vocab.juice', 'vocab.apple', 'vocab.ball'].includes(i.labelKey)).map((i) => i.id);
+        profile.settings = { ...profile.settings, learningOffered: true, learning: { enabled: true, step: 1, favoriteIds: favorites, choiceCount: 2, shuffle: true } };
+        await new Promise((r, j) => { const x = db.transaction('aac_profiles', 'readwrite'); x.objectStore('aac_profiles').put(profile); x.oncomplete = r; x.onerror = () => j(x.error); });
+        db.close();
+      })()`);
+      await p.goto(APP);
+      await p.hold(await byText(childMode), 1700);
+      await sleep(500);
+      const badge = (await t('learning.badge')).replace('{n}', '1');
+      await p.click(await byText(badge));
+      await p.waitFor('document.querySelector("[data-step]")');
+      await shot('09-learning');
+    }
   } finally {
     await p.close();
   }
@@ -154,3 +189,6 @@ for (const locale of targets) {
   if (!LOCALES[locale]) throw new Error(`Unknown locale ${locale}`);
   await captureLocale(locale);
 }
+
+// A closed DevTools socket can keep Node alive for minutes after the last picture.
+process.exit(0);

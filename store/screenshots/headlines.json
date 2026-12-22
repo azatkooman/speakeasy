@@ -6,7 +6,9 @@
     "04-own-photo": "Add your own photos",
     "05-own-voice": "Record your own voice",
     "06-drag": "Arrange the board your way",
-    "07-languages": "Speaks 5 languages"
+    "07-languages": "Speaks 5 languages",
+    "08-keyboard": "Type a word, see its picture",
+    "09-learning": "A step-by-step guide for parents"
   },
   "ru-RU": {
     "01-board": "Нажмите на картинку, услышьте слово",
@@ -15,7 +17,9 @@
     "04-own-photo": "Добавляйте свои фотографии",
     "05-own-voice": "Записывайте свой голос",
     "06-drag": "Расставляйте карточки по-своему",
-    "07-languages": "Говорит на 5 языках"
+    "07-languages": "Говорит на 5 языках",
+    "08-keyboard": "Пишите слово и видите картинку",
+    "09-learning": "Пошаговый гид для родителей"
   },
   "fr-FR": {
     "01-board": "Touchez une image, entendez le mot",
@@ -24,7 +28,9 @@
     "04-own-photo": "Ajoutez vos propres photos",
     "05-own-voice": "Enregistrez votre propre voix",
     "06-drag": "Organisez le tableau à votre façon",
-    "07-languages": "Parle 5 langues"
+    "07-languages": "Parle 5 langues",
+    "08-keyboard": "Écrivez un mot, voyez son image",
+    "09-learning": "Un guide pas à pas pour les parents"
   },
   "es-ES": {
     "01-board": "Toca una imagen y escucha la palabra",
@@ -33,7 +39,9 @@
     "04-own-photo": "Añade tus propias fotos",
     "05-own-voice": "Graba tu propia voz",
     "06-drag": "Ordena el tablero a tu manera",
-    "07-languages": "Habla 5 idiomas"
+    "07-languages": "Habla 5 idiomas",
+    "08-keyboard": "Escribe una palabra y ve su imagen",
+    "09-learning": "Una guía paso a paso para familias"
   },
   "de-DE": {
     "01-board": "Bild antippen, Wort hören",
@@ -42,6 +50,8 @@
     "04-own-photo": "Eigene Fotos hinzufügen",
     "05-own-voice": "Die eigene Stimme aufnehmen",
     "06-drag": "Die Tafel selbst ordnen",
-    "07-languages": "Spricht 5 Sprachen"
+    "07-languages": "Spricht 5 Sprachen",
+    "08-keyboard": "Wort tippen, Bild sehen",
+    "09-learning": "Schritt für Schritt: Hilfe für Eltern"
   }
 }

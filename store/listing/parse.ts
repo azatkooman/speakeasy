@@ -31,3 +31,17 @@ export const parseListing = (md: string): Listing => {
   for (const key of Object.keys(buf) as (keyof Listing)[]) out[key] = buf[key].join('\n').trim();
   return out;
 };
+
+/** The App Store text fields: store/app-store/<locale>.md, same file format. */
+export const APP_STORE_FIELDS = ['Name', 'Subtitle', 'Promotional text', 'Keywords', 'Description'] as const;
+export type AppStoreListing = Record<(typeof APP_STORE_FIELDS)[number], string>;
+
+export const parseAppStoreListing = (md: string): AppStoreListing => {
+  const out = Object.fromEntries(APP_STORE_FIELDS.map((f) => [f, ''])) as AppStoreListing;
+  for (const part of md.split(/^# /m).slice(1)) {
+    const [heading, ...rest] = part.split('\n');
+    const field = APP_STORE_FIELDS.find((f) => f === heading.trim());
+    if (field) out[field] = rest.join('\n').trim();
+  }
+  return out;
+};

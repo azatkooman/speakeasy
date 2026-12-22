@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>SpeakEasy store frame</title>
 <!--
-  One Play Store screenshot, 1080 x 1920. Rendered by compose.mjs with:
+  One store screenshot. Sizes are in devices.mjs. Rendered by compose.mjs with:
     ?img=<file url of the raw capture>&headline=<text>&lang=<en|ru|fr|es|de>&credit=1
   credit=1 adds the ARASAAC line for screens that show symbols.
 -->
@@ -74,6 +74,16 @@
   .tablet .headline h1 { font-size: 80px; }
   .tablet .screen { width: 1440px; height: 822px; border-radius: 40px; }
   .tablet .credit { margin-bottom: 22px; font-size: 22px; }
+  /* App Store iPhone 6.9 inch: ?device=iphone */
+  html.iphone, html.iphone body { width: 1320px; height: 2868px; }
+  .iphone .headline { height: 470px; width: 1180px; }
+  .iphone .headline h1 { font-size: 116px; }
+  .iphone .screen { width: 1040px; height: 2227px; border-width: 14px; border-radius: 96px; }
+  /* App Store iPad 13 inch, landscape: ?device=ipad */
+  html.ipad, html.ipad body { width: 2752px; height: 2064px; }
+  .ipad .headline { height: 326px; width: 2480px; }
+  .ipad .headline h1 { font-size: 112px; }
+  .ipad .screen { width: 2160px; height: 1628px; border-width: 16px; border-radius: 60px; }
   .credit {
     margin-top: auto;
     margin-bottom: 52px;
@@ -82,6 +92,8 @@
     opacity: 0.85;
     letter-spacing: 0.2px;
   }
+  .iphone .credit { font-size: 32px; margin-bottom: 64px; }
+  .ipad .credit { font-size: 32px; margin-bottom: 32px; }
 </style>
 </head>
 <body>
@@ -92,7 +104,7 @@
   const CREDIT_PREFIX = { en: 'Symbols', ru: 'Символы', fr: 'Pictogrammes', es: 'Pictogramas', de: 'Symbole' };
   const q = new URLSearchParams(location.search);
   const lang = q.get('lang') || 'en';
-  if (q.get('device') === 'tablet') document.documentElement.classList.add('tablet');
+  if (q.get('device')) document.documentElement.classList.add(q.get('device'));
   document.documentElement.lang = lang;
   document.getElementById('headline').textContent = q.get('headline') || '';
   document.getElementById('shot').src = q.get('img') || '';

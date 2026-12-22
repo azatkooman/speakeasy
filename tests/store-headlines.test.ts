@@ -9,10 +9,10 @@ const headlines: Record<string, Record<string, string>> = JSON.parse(
 const frame = readFileSync(join(DIR, 'frame.html'), 'utf8');
 
 const LOCALES = ['en-US', 'ru-RU', 'fr-FR', 'es-ES', 'de-DE'];
-const SHOTS = ['01-board', '02-sentence', '03-rail', '04-own-photo', '05-own-voice', '06-drag', '07-languages'];
+const SHOTS = ['01-board', '02-sentence', '03-rail', '04-own-photo', '05-own-voice', '06-drag', '07-languages', '08-keyboard', '09-learning'];
 
 describe('store headlines', () => {
-  it('every locale has all seven', () => {
+  it('every locale has all nine', () => {
     expect(Object.keys(headlines).sort()).toEqual([...LOCALES].sort());
     for (const locale of LOCALES) expect(Object.keys(headlines[locale]).sort(), locale).toEqual([...SHOTS].sort());
   });
@@ -36,6 +36,8 @@ describe('store headlines', () => {
       'Record your own voice',
       'Arrange the board your way',
       'Speaks 5 languages',
+      'Type a word, see its picture',
+      'A step-by-step guide for parents',
     ]);
   });
 
