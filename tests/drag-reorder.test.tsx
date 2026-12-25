@@ -304,6 +304,23 @@ describe('useDragReorder', () => {
     expect(onDrop).toHaveBeenCalledWith('grid', 0, 0, 'a', 'rail');
   });
 
+  it('shrinks the card in hand over a narrower panel card, so the target shows around it', () => {
+    const { getByTestId } = render(<Board enabled onDrop={() => {}} canCross={() => true} />);
+    const wide = (id: string, width: number) => {
+      getByTestId(id).getBoundingClientRect = () => ({ left: 0, right: width, top: 0, bottom: 80, width, height: 80, x: 0, y: 0, toJSON: () => '' });
+    };
+    wide('grid-0', 100);
+    wide('rail-0', 50);
+    down(getByTestId('btn-0'), 50);
+    wait(400);
+    const scale = () => Number(/scale\(([\d.]+)\)/.exec(document.querySelector<HTMLElement>('[data-drag-ghost]')!.style.transform)![1]);
+    move(550);
+    expect(scale()).toBeCloseTo(0.4);
+    move(250);
+    expect(scale()).toBeCloseTo(1.05);
+    up(50);
+  });
+
   it('scrolls just above a menu that covers the bottom of the list', () => {
     const { getByTestId } = render(<Board enabled onDrop={() => {}} />);
     const at = (top: number, bottom: number) => {

@@ -54,6 +54,8 @@ const MAX_SCROLL_PX = 12;
 const GHOST_SCALE = 1.05;
 /** Small enough to see the folder the card is about to go into. */
 const GHOST_INTO_SCALE = 0.45;
+/** Over the other zone, the copy takes this much of the target's width, so the ring shows around it. */
+const GHOST_FIT = 0.8;
 /**
  * How long after a lift a click still counts as the lift's own. Android sends
  * the click after a touch from a separate gesture event, so it can land well
@@ -63,7 +65,7 @@ const CLICK_WINDOW_MS = 400;
 
 const IGNORE_SELECTOR = '[data-cell-edit],[data-cell-reorder]';
 
-interface Target { zone: DropZone; slot: number }
+interface Target { zone: DropZone; slot: number; width: number }
 
 interface Session {
   pointerId: number;
@@ -75,6 +77,8 @@ interface Session {
   over: Target | null;
   into: boolean;
   cell: HTMLElement;
+  /** The picked-up cell's width. */
+  width: number;
   startX: number;
   startY: number;
   x: number;
@@ -93,7 +97,7 @@ const hitTest = (s: Session, x: number, y: number): Target | null => {
   const zone = el.dataset.dropZone as DropZone;
   if (zone !== s.zone && !s.crosses) return null;
   const slot = Number(el.dataset.dropSlot);
-  return Number.isFinite(slot) ? { zone, slot } : null;
+  return Number.isFinite(slot) ? { zone, slot, width: el.getBoundingClientRect().width } : null;
 };
 
 const isOrigin = (s: Session, t: Target) => t.zone === s.zone && t.slot === s.fromSlot;
@@ -156,10 +160,16 @@ const createController = (
     overZone: s.over?.zone ?? null, overSlot: s.over?.slot ?? null, into: s.into,
   });
 
+  const ghostScale = (s: Session) => {
+    if (s.into) return GHOST_INTO_SCALE;
+    if (!s.over || s.over.zone === s.zone || !s.width || !s.over.width) return GHOST_SCALE;
+    return Math.min(GHOST_SCALE, GHOST_FIT * s.over.width / s.width);
+  };
+
   const placeGhost = (s: Session) => {
     if (s.ghost) {
       s.ghost.style.transform =
-        `translate(${s.x - s.startX}px, ${s.y - s.startY}px) scale(${s.into ? GHOST_INTO_SCALE : GHOST_SCALE})`;
+        `translate(${s.x - s.startX}px, ${s.y - s.startY}px) scale(${ghostScale(s)})`;
     }
   };
 
@@ -257,7 +267,7 @@ const createController = (
     document.body.appendChild(s.ghost);
 
     s.crosses = !!getCanCross()?.(s.itemId);
-    s.over = { zone: s.zone, slot: s.fromSlot };
+    s.over = { zone: s.zone, slot: s.fromSlot, width: s.width };
     showDrag(s);
     s.frame = requestAnimationFrame(autoScroll);
   };
@@ -325,6 +335,7 @@ const createController = (
       over: null,
       into: false,
       cell: e.currentTarget as HTMLElement,
+      width: (e.currentTarget as HTMLElement).getBoundingClientRect().width,
       startX: e.clientX,
       startY: e.clientY,
       x: e.clientX,
