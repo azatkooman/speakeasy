@@ -32,5 +32,9 @@ Apple scales them down for smaller screens.
 Notes for the reviewer: "Press and hold the button at the top right for 1.5 seconds to open Parent
 Mode, where cards and settings can be changed."
 
-Still needed before submitting: a privacy policy page, a support page, and a "Privacy policy" link
-inside the app.
+The privacy and support pages are in `public/privacy` and `public/support`, in English and Russian.
+They are plain files with relative links: the web app serves them at `/privacy/` and `/support/`, and
+the two folders can be copied to any other website as they are. If the app starts sending or keeping
+something new, change the privacy page in the same commit.
+
+Still needed before submitting: the pages online, and a "Privacy policy" link inside the app.
