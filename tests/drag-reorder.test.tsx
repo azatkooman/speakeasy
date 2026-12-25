@@ -23,10 +23,13 @@ const cellAt = (x: number): Element | null => {
 
 let latest: { drag: DragState | null; isDragActive: () => boolean } | null = null;
 
-const Board = ({ enabled, onDrop, onCellClick, dropsInto, ids = ['a', 'b', 'c'] }: {
+const scrollBoxes: Record<string, React.RefObject<HTMLElement | null>> = {};
+
+const Board = ({ enabled, onDrop, onCellClick, dropsInto, canCross, ids = ['a', 'b', 'c'] }: {
   dropsInto?: (zone: DropZone, itemId: string | undefined, to: number) => boolean;
+  canCross?: (itemId: string | undefined) => boolean;
   enabled: boolean;
-  onDrop: (zone: DropZone, from: number, to: number, itemId: string | undefined) => void;
+  onDrop: (zone: DropZone, from: number, to: number, itemId: string | undefined, toZone: DropZone) => void;
   onCellClick?: () => void;
   /** The item shown in each grid slot. */
   ids?: string[];
@@ -34,8 +37,10 @@ const Board = ({ enabled, onDrop, onCellClick, dropsInto, ids = ['a', 'b', 'c'] 
   const grid = useRef<HTMLElement | null>(null);
   const rail = useRef<HTMLElement | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
+  const cover = useRef<HTMLElement | null>(null);
+  Object.assign(scrollBoxes, { grid, rail, cover });
   const { cellProps, drag, isDragActive } = useDragReorder({
-    enabled, onDrop, dropsInto, scrollContainers: { grid, rail }, touchRoot: root,
+    enabled, onDrop, dropsInto, canCross, scrollContainers: { grid, rail }, cover, touchRoot: root,
   });
   latest = { drag, isDragActive };
   return (
@@ -77,7 +82,7 @@ describe('useDragReorder', () => {
     wait(399);
     expect(latest!.drag).toBeNull();
     wait(1);
-    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 0, overSlot: 0, into: false });
+    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 0, overZone: 'grid', overSlot: 0, into: false });
     expect(latest!.isDragActive()).toBe(true);
   });
 
@@ -97,10 +102,10 @@ describe('useDragReorder', () => {
     down(getByTestId('btn-0'), 50);
     wait(400);
     move(250);
-    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 0, overSlot: 2, into: false });
+    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 0, overZone: 'grid', overSlot: 2, into: false });
     up(250);
     expect(onDrop).toHaveBeenCalledTimes(1);
-    expect(onDrop).toHaveBeenCalledWith('grid', 0, 2, 'a');
+    expect(onDrop).toHaveBeenCalledWith('grid', 0, 2, 'a', 'grid');
     expect(latest!.drag).toBeNull();
     expect(document.querySelectorAll('[data-drag-ghost]')).toHaveLength(0);
   });
@@ -115,7 +120,7 @@ describe('useDragReorder', () => {
     rerender(<Board enabled onDrop={onDrop} ids={['b', 'a', 'c']} />);
     move(250);
     up(250);
-    expect(onDrop).toHaveBeenCalledWith('grid', 0, 2, 'a');
+    expect(onDrop).toHaveBeenCalledWith('grid', 0, 2, 'a', 'grid');
   });
 
   it('dropping on its own cell does nothing and swallows the click', () => {
@@ -275,15 +280,67 @@ describe('useDragReorder', () => {
     act(() => { up(250); });
   });
 
-  it('drops only within the same zone', () => {
+  it('stays in its own zone unless the item may cross', () => {
     const onDrop = vi.fn();
     const { getByTestId } = render(<Board enabled onDrop={onDrop} />);
     down(getByTestId('btn-1'), 150);
     wait(400);
     move(550);
-    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 1, overSlot: null, into: false });
+    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 1, overZone: null, overSlot: null, into: false });
     up(550);
     expect(onDrop).not.toHaveBeenCalled();
     expect(latest!.drag).toBeNull();
+  });
+
+  it('drops on the other zone when the item may cross', () => {
+    const onDrop = vi.fn();
+    const { getByTestId } = render(<Board enabled onDrop={onDrop} canCross={id => id === 'a'} />);
+    down(getByTestId('btn-0'), 50);
+    wait(400);
+    move(550);
+    // Same slot number as it came from, but another place.
+    expect(latest!.drag).toEqual({ zone: 'grid', fromSlot: 0, overZone: 'rail', overSlot: 0, into: false });
+    up(550);
+    expect(onDrop).toHaveBeenCalledWith('grid', 0, 0, 'a', 'rail');
+  });
+
+  it('scrolls just above a menu that covers the bottom of the list', () => {
+    const { getByTestId } = render(<Board enabled onDrop={() => {}} />);
+    const at = (top: number, bottom: number) => {
+      const el = document.createElement('div');
+      el.getBoundingClientRect = () => ({ left: 0, right: 100, top, bottom, width: 100, height: bottom - top, x: 0, y: top, toJSON: () => '' });
+      return el;
+    };
+    const grid = at(0, 400);
+    scrollBoxes.grid.current = grid;
+    scrollBoxes.cover.current = at(300, 400);
+    down(getByTestId('btn-0'), 50);
+    wait(400);
+    fireEvent.pointerMove(window, { ...ptr(50), clientY: 200 });
+    wait(100);
+    expect(grid.scrollTop).toBe(0);
+    fireEvent.pointerMove(window, { ...ptr(50), clientY: 290 });
+    wait(100);
+    expect(grid.scrollTop).toBeGreaterThan(0);
+    up(50);
+  });
+
+  it('scrolls the zone under the finger, not the one the card came from', () => {
+    const { getByTestId } = render(<Board enabled onDrop={() => {}} canCross={() => true} />);
+    const box = (el: HTMLElement, left: number) => {
+      el.getBoundingClientRect = () => ({ left, right: left + 100, top: 0, bottom: 400, width: 100, height: 400, x: left, y: 0, toJSON: () => '' });
+      return el;
+    };
+    const grid = box(document.createElement('div'), 0);
+    const rail = box(document.createElement('div'), 500);
+    scrollBoxes.grid.current = grid;
+    scrollBoxes.rail.current = rail;
+    down(getByTestId('btn-0'), 50);
+    wait(400);
+    fireEvent.pointerMove(window, { ...ptr(550), clientY: 395 });
+    wait(100);
+    expect(rail.scrollTop).toBeGreaterThan(0);
+    expect(grid.scrollTop).toBe(0);
+    up(50);
   });
 });

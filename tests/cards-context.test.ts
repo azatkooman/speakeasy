@@ -114,7 +114,7 @@ describe('cards in the app state', () => {
     expect(potato().category).toBe(food.id);
     expect(foodSlots).not.toContain(potato().slot);
     expect(potato()).not.toHaveProperty('type');
-    await act(async () => { await get().moveItemToFolder(potato(), 'card', 'root', slot); });
+    await act(async () => { await get().restorePlaces([{ id: 'potato', zone: 'grid', category: 'root', slot }]); });
     expect(potato()).toMatchObject({ category: 'root', slot });
   });
 
@@ -125,8 +125,38 @@ describe('cards in the app state', () => {
       await storage.saveItem({ ...potato(), id: 'new', label: 'New', category: 'root', slot });
       await get().updateBoard(get().boards[0]); // reloads the cards
     });
-    await act(async () => { await get().moveItemToFolder(potato(), 'card', 'root', slot); });
+    await act(async () => { await get().restorePlaces([{ id: 'potato', zone: 'grid', category: 'root', slot }]); });
     expect(potato().category).toBe('root');
     expect(potato().slot).not.toBe(slot);
+  });
+
+  it('a card dragged into the side panel and back is saved both ways', async () => {
+    const { get, storage, slot } = await withPotato();
+    const saved = async () => (await storage.getAllItems(get().currentProfileId)).find((i: any) => i.id === 'potato')!;
+    const panel = () => get().coreItems.map((i: any) => i.id);
+    const cells = () => get().gridCells.map((c: any) => c?.id ?? null);
+    const [panelBefore, cellsBefore] = [panel(), cells()];
+
+    // Trade with the second panel card: nothing else moves.
+    await act(async () => { await get().movePanelItem('potato', 'rail', 1); });
+    expect(panel()).toEqual(panelBefore.map((id: string, i: number) => (i === 1 ? 'potato' : id)));
+    expect(cells()).toEqual(cellsBefore.map((id: string | null, i: number) => (i === slot ? panelBefore[1] : id)));
+    expect(await saved()).toMatchObject({ isCore: true, audioUrl: 'data:audio/mp4;base64,AAAA' });
+
+    await act(async () => { await get().restorePlaces([
+      { id: 'potato', zone: 'grid', category: 'root', slot },
+      { id: panelBefore[1], zone: 'rail', category: 'root', slot: 1 },
+    ]); });
+    expect(panel()).toEqual(panelBefore);
+    expect(cells()).toEqual(cellsBefore);
+    expect(await saved()).not.toHaveProperty('type');
+  });
+
+  it('a panel card put in a folder leaves the panel', async () => {
+    const { get, food } = await withPotato();
+    const first = get().coreItems[0];
+    await act(async () => { await get().moveItemToFolder(first, 'card', food.id); });
+    expect(get().coreItems.map((i: any) => i.id)).not.toContain(first.id);
+    expect(get().library.find((i: any) => i.id === first.id)).toMatchObject({ category: food.id, isCore: false });
   });
 });

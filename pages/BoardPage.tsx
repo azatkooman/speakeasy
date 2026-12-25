@@ -25,6 +25,7 @@ import { useSelectable, DEFAULT_DWELL_MS } from '../utils/useSelectable.ts';
 import { useScanner, ScanStop } from '../utils/useScanner.ts';
 import { useRenderedCols } from '../utils/useRenderedCols.ts';
 import { useDragReorder, DropZone } from '../utils/useDragReorder.ts';
+import type { Place } from '../utils/panelMoves.ts';
 import GridCellButton from '../components/GridCellButton.tsx';
 import ConfirmationModal from '../components/ConfirmationModal.tsx';
 import CreateCardModal from '../components/CreateCardModal.tsx';
@@ -63,7 +64,7 @@ export const BoardPage: React.FC = () => {
      t, navigateToFolder, navigateBackFolder, reorderGrid, reorderCore, moveGridItemToSlot, moveCoreItemToIndex, isSearchActive, library,
      
      saveCard, saveFolderObj, saveLinkBoard, deleteCard, deleteFolderObj, 
-     moveItemToFolder, setSentenceFromHistory, switchProfile, createProfile, updateProfile, removeProfile,
+     moveItemToFolder, movePanelItem, restorePlaces, setSentenceFromHistory, switchProfile, createProfile, updateProfile, removeProfile,
      switchBoard, createBoard, updateBoard, removeBoard, setBoardGridSize, railShown, setBoardShowRail,
      profiles, currentProfileId, boards, currentBoardId,
      setSettings,
@@ -180,6 +181,8 @@ export const BoardPage: React.FC = () => {
   }, [foundItemId]);
   const mainRef = useRef<HTMLElement>(null);
   const railRef = useRef<HTMLElement>(null);
+  /** Parent mode's bottom menu, which lies over the end of the rail and the grid. */
+  const bottomMenuRef = useRef<HTMLDivElement>(null);
   /** Holds both the rail and the grid: the drag's touch listener lives here. */
   const boardRef = useRef<HTMLDivElement>(null);
   const prevGridIds = useRef<Set<string>>(new Set());
@@ -432,9 +435,13 @@ export const BoardPage: React.FC = () => {
    * same positions, and the second would undo or scramble the first.
    */
   const reorderBusy = React.useRef(false);
+  /** The last move that can be undone, for as long as its message shows. */
+  const [moved, setMoved] = useState<{ key: number; text: string; places: Place[] } | null>(null);
+  useEffect(() => { setMoved(null); }, [isEditMode, currentBoardId]);
   const runReorder = (move: () => Promise<void>) => {
       if (reorderBusy.current) return;
       reorderBusy.current = true;
+      setMoved(null); // Undo is only ever for the last move.
       move().finally(() => { reorderBusy.current = false; });
   };
   /**
@@ -466,60 +473,77 @@ export const BoardPage: React.FC = () => {
       };
   })();
 
-  /** The folder a grid item would go into if dropped on this cell. Folders only trade places. */
+  /** A card by id, wherever it is on screen: the side panel or the open folder. Not a folder. */
+  const cardOnScreen = (itemId: string | undefined): AACItem | undefined => {
+      const held = coreItems.find(c => c.id === itemId) ?? gridCells.find(c => c && c.id === itemId);
+      return held && held.type !== 'folder' ? held : undefined;
+  };
+  /** The folder an item would go into if dropped on this cell. Folders only trade places. */
   const folderUnder = (itemId: string | undefined, slot: number): Category | undefined => {
-      const held = gridCells.find(c => c && c.id === itemId);
       const target = gridCells[slot];
-      return held && held.type !== 'folder' && target?.type === 'folder' ? target : undefined;
+      return target?.type === 'folder' && cardOnScreen(itemId) ? target : undefined;
   };
-  /** The last card dropped into a folder, for as long as it can be undone. */
-  const [filed, setFiled] = useState<{ key: number; cardId: string; text: string; from: string; slot: number } | null>(null);
-  useEffect(() => { setFiled(null); }, [isEditMode, currentBoardId]);
   const nameOf = (i: { label: string; labelKey?: string }) => (i.labelKey ? t(i.labelKey as TranslationKey) : i.label);
-  const fileInFolder = async (itemId: string, folder: Category) => {
-      const slot = gridCells.findIndex(c => c && c.id === itemId);
-      const card = gridCells[slot] as AACItem;
-      await moveItemToFolder(card, 'card', folder.id);
-      setFiled({ key: Date.now(), cardId: card.id, text: `${nameOf(card)} → ${nameOf(folder)}`, from: card.category, slot });
+  const placeOf = (card: AACItem): Place => {
+      const railIdx = coreItems.findIndex(c => c.id === card.id);
+      return railIdx !== -1
+          ? { id: card.id, zone: 'rail', category: card.category, slot: railIdx }
+          : { id: card.id, zone: 'grid', category: card.category, slot: gridCells.findIndex(c => c && c.id === card.id) };
   };
-  const undoFiling = async () => {
-      if (!filed) return;
-      // Read it again: it may have been edited, or deleted, since the drop.
-      const card = library.find(i => i.id === filed.cardId);
-      setFiled(null);
-      if (card) await moveItemToFolder(card, 'card', filed.from, filed.slot);
+  const fileInFolder = async (card: AACItem, folder: Category) => {
+      const places = [placeOf(card)];
+      await moveItemToFolder(card, 'card', folder.id);
+      setMoved({ key: Date.now(), text: `${nameOf(card)} → ${nameOf(folder)}`, places });
+  };
+  /** Between the side panel and the board. A card already there trades places. */
+  const moveAcross = async (card: AACItem, toZone: DropZone, to: number) => {
+      const other: AACItem | undefined = (toZone === 'rail' ? coreItems : gridCells)[to] ?? undefined;
+      const places = [card, ...(other ? [other] : [])].map(placeOf);
+      const openFolder = categories.find(c => c.id === currentFolderId);
+      const target = toZone === 'rail' ? t('modal.create.core') : openFolder ? nameOf(openFolder) : t('app.home_folder');
+      await movePanelItem(card.id, toZone, to);
+      setMoved({ key: Date.now(), text: other ? `${nameOf(card)} ⇄ ${nameOf(other)}` : `${nameOf(card)} → ${target}`, places });
   };
 
   /**
    * Hold a card, drag it onto another cell to swap them, onto an empty cell to
-   * move it there, or a card onto a folder to put it inside. Drops go through
+   * move it there, or a card onto a folder to put it inside. Cards also go
+   * between the side panel and the board; folders stay on the board. Drops go through
    * runReorder for the same reason the arrows in the edit sheet do. Off during search, where slots mean nothing.
    */
   const { cellProps, drag, isDragActive } = useDragReorder({
       enabled: isEditMode && !isSearchActive,
       // By the id taken at pick-up, not gridCells[from]: a save that lands
       // during the hold reloads the board, and that slot may hold another card.
-      onDrop: (zone, _from, to, itemId) => {
+      onDrop: (zone, _from, to, itemId, toZone) => {
           if (!itemId) return;
-          const folder = zone === 'grid' ? folderUnder(itemId, to) : undefined;
-          if (folder) { runReorder(() => fileInFolder(itemId, folder)); return; }
+          const card = cardOnScreen(itemId);
+          const folder = toZone === 'grid' ? folderUnder(itemId, to) : undefined;
+          if (card && folder) { runReorder(() => fileInFolder(card, folder)); return; }
+          if (zone !== toZone) { if (card) runReorder(() => moveAcross(card, toZone, to)); return; }
           runReorder(() => zone === 'grid'
               ? moveGridItemToSlot(itemId, to)
               : moveCoreItemToIndex(itemId, to));
       },
-      dropsInto: (zone, itemId, to) => zone === 'grid' && !!folderUnder(itemId, to),
+      dropsInto: (toZone, itemId, to) => toZone === 'grid' && !!folderUnder(itemId, to),
+      canCross: (itemId) => !!cardOnScreen(itemId),
       scrollContainers: { grid: mainRef, rail: railRef },
+      cover: bottomMenuRef,
       touchRoot: boardRef,
   });
   /** Dims the card in hand and rings the cell it would land on. */
   const dragClass = (zone: DropZone, slot: number, rounded: string) => {
-      if (!drag || drag.zone !== zone) return '';
-      if (slot === drag.fromSlot) return 'opacity-40';
+      if (!drag) return '';
+      if (drag.zone === zone && slot === drag.fromSlot) return 'opacity-40';
+      if (drag.overZone !== zone) return '';
       // Much stronger than the ring for trading places: the card is about to leave this screen.
       if (slot === drag.overSlot && drag.into) return `ring-8 ring-primary scale-105 z-30 transition-transform ${rounded}`;
       if (slot === drag.overSlot) return `ring-4 ring-primary ring-offset-2 ${rounded}`;
       return '';
   };
+
+  /** A card from the board is in hand, so the spot below the last panel card can take it. */
+  const railTakesCard = drag?.zone === 'grid' && gridCells[drag.fromSlot]?.type !== 'folder';
 
   return (
     <>
@@ -615,7 +639,7 @@ export const BoardPage: React.FC = () => {
           ref={railRef}
           aria-label={t('modal.create.core')}
           className="shrink-0 w-16 sm:w-28 bg-white/70 border-r border-slate-200 overflow-y-auto no-scrollbar py-2 px-1 sm:px-2 flex flex-col gap-2"
-          style={{ paddingBottom: isEditMode ? 'calc(10rem + var(--sa-bottom))' : 'calc(1rem + var(--sa-bottom))' }}
+          style={{ paddingBottom: isEditMode ? 0 : 'calc(1rem + var(--sa-bottom))' }}
         >
           {coreItems.map((card, railIdx) => {
               const style = getCardStyle(card);
@@ -718,6 +742,22 @@ export const BoardPage: React.FC = () => {
                 </div>
               );
           })}
+          {/* In parent mode the space below the last card is also where a card
+              from the board joins the panel. It is always there, so nothing
+              shifts when a drag starts; only the outline appears. */}
+          {isEditMode && (
+            <div
+              aria-hidden="true"
+              className="grow shrink-0"
+              // Tall enough for the outline to fit above the bottom menu.
+              style={{ minHeight: 'calc(12rem + var(--sa-bottom))' }}
+              {...(railTakesCard ? cellProps('rail', coreItems.length, false) : {})}
+            >
+              {railTakesCard && (
+                <div className={`h-[4.25rem] sm:h-20 max-sm:ring-offset-0 rounded-2xl border-2 border-dashed border-slate-400/70 ${dragClass('rail', coreItems.length, 'rounded-2xl')}`} />
+              )}
+            </div>
+          )}
         </nav>
       )}
 
@@ -766,7 +806,7 @@ export const BoardPage: React.FC = () => {
                         // FolderCard's own root instead, one level down, so a folder
                         // cell and a card cell were sized by two different rules and
                         // came out 14px apart in the same row.
-                        <div key={folder.id} data-part="cell" data-theme-color={folder.colorTheme || 'slate'} data-drop-into={(drag?.zone === 'grid' && drag.into && drag.overSlot === index) || undefined} {...cellProps('grid', index, true, folder.id)} className={`relative aspect-[4/5] ${inFocusedRow ? 'ring-4 ring-sky-500/60 rounded-3xl' : ''} ${foundItemId === folder.id ? 'ring-4 ring-amber-400 ring-offset-2 rounded-3xl z-20' : ''} ${dragClass('grid', index, 'rounded-3xl')}`}>
+                        <div key={folder.id} data-part="cell" data-theme-color={folder.colorTheme || 'slate'} data-drop-into={(drag?.overZone === 'grid' && drag.into && drag.overSlot === index) || undefined} {...cellProps('grid', index, true, folder.id)} className={`relative aspect-[4/5] ${inFocusedRow ? 'ring-4 ring-sky-500/60 rounded-3xl' : ''} ${foundItemId === folder.id ? 'ring-4 ring-amber-400 ring-offset-2 rounded-3xl z-20' : ''} ${dragClass('grid', index, 'rounded-3xl')}`}>
                             <FolderCard 
                                 folder={folder} 
                                 isScanFocused={scanner.focusedId === `folder:${folder.id}`}
@@ -910,6 +950,7 @@ export const BoardPage: React.FC = () => {
 
       {isEditMode && (
         <div 
+            ref={bottomMenuRef}
             className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-lg border-t border-slate-200 p-4 z-50 flex items-center justify-between gap-4" 
             style={{ paddingBottom: 'calc(var(--sa-bottom) + 1.5rem)' }}
         >
@@ -924,8 +965,8 @@ export const BoardPage: React.FC = () => {
         </div>
       )}
 
-      {isEditMode && filed && (
-        <UndoBar key={filed.key} text={filed.text} onUndo={() => runReorder(undoFiling)} onDismiss={() => setFiled(null)} t={t} />
+      {isEditMode && moved && (
+        <UndoBar key={moved.key} text={moved.text} onUndo={() => runReorder(() => restorePlaces(moved.places))} onDismiss={() => setMoved(null)} t={t} />
       )}
 
       <HistoryModal isOpen={isHistoryOpen} onClose={() => setIsHistoryOpen(false)} entries={isHistoryOpen ? readHistory(currentProfileId) : []} library={library} onSelectSentence={setSentenceFromHistory} t={t} />

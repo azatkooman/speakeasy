@@ -36,6 +36,9 @@ const makeCtx = (isEditMode: boolean) => {
     navigateToFolder: vi.fn(),
     moveGridItemToSlot: vi.fn(() => Promise.resolve()),
     moveCoreItemToIndex: vi.fn(() => Promise.resolve()),
+    moveItemToFolder: vi.fn(() => Promise.resolve()),
+    movePanelItem: vi.fn(() => Promise.resolve()),
+    restorePlaces: vi.fn(() => Promise.resolve()),
   };
   return new Proxy(known, { get: (o, k: string) => (k in o ? o[k] : (o[k] = vi.fn())) });
 };
@@ -123,7 +126,7 @@ describe('BoardPage drag to reorder', () => {
       expect(status()!.textContent).toContain('a → Food');
       fireEvent.click(status()!.querySelector('button')!);
       await act(async () => {});
-      expect(ctx.moveItemToFolder).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'a' }), 'card', 'root', 0);
+      expect(ctx.restorePlaces).toHaveBeenCalledWith([{ id: 'a', zone: 'grid', category: 'root', slot: 0 }]);
       expect(status()).toBeNull();
     });
 
@@ -162,6 +165,85 @@ describe('BoardPage drag to reorder', () => {
       dragTo(cell('grid', 0), cell('grid', 2));
       expect(ctx.moveGridItemToSlot).toHaveBeenCalledWith('f1', 0);
       expect(ctx.moveItemToFolder).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('between the side panel and the board', () => {
+    const bar = () => document.querySelector('[data-undo-bar]');
+    const drop = async (from: HTMLElement, to: () => HTMLElement) => {
+      document.elementFromPoint = () => from;
+      fireEvent.pointerDown(from, ptr);
+      hold();
+      document.elementFromPoint = () => to();
+      fireEvent.pointerMove(window, ptr);
+      const ringed = to().closest<HTMLElement>('[data-drop-slot]')?.outerHTML.includes('ring-primary ring-offset-2');
+      fireEvent.pointerUp(window, ptr);
+      act(() => { vi.advanceTimersByTime(500); });
+      await act(async () => {});
+      return ringed;
+    };
+    const undo = async () => { fireEvent.click(bar()!.querySelector('button')!); await act(async () => {}); };
+    beforeEach(() => { ctx = makeCtx(true); render(<BoardPage />); });
+
+    it('a panel card dropped on an empty cell goes there, with undo', async () => {
+      expect(await drop(cell('rail', 1), () => cell('grid', 1))).toBe(true);
+      expect(ctx.movePanelItem).toHaveBeenCalledWith('no', 'grid', 1);
+      expect(bar()!.textContent).toContain('no → app.home_folder');
+      await undo();
+      expect(ctx.restorePlaces).toHaveBeenCalledWith([{ id: 'no', zone: 'rail', category: 'root', slot: 1 }]);
+      expect(bar()).toBeNull();
+    });
+
+    it('a panel card dropped on a card trades places, and undo knows both', async () => {
+      await drop(cell('rail', 1), () => cell('grid', 0));
+      expect(ctx.movePanelItem).toHaveBeenCalledWith('no', 'grid', 0);
+      expect(bar()!.textContent).toContain('no ⇄ a');
+      await undo();
+      expect(ctx.restorePlaces).toHaveBeenCalledWith([
+        { id: 'no', zone: 'rail', category: 'root', slot: 1 },
+        { id: 'a', zone: 'grid', category: 'root', slot: 0 },
+      ]);
+    });
+
+    it('a panel card dropped on a folder goes inside', async () => {
+      await drop(cell('rail', 0), () => cell('grid', 2));
+      expect(ctx.moveItemToFolder).toHaveBeenCalledWith(expect.objectContaining({ id: 'yes' }), 'card', 'f1');
+      expect(ctx.movePanelItem).not.toHaveBeenCalled();
+      await undo();
+      expect(ctx.restorePlaces).toHaveBeenCalledWith([{ id: 'yes', zone: 'rail', category: 'root', slot: 0 }]);
+    });
+
+    it('a board card can trade with a panel card or join below the last one', async () => {
+      await drop(cell('grid', 0), () => cell('rail', 0));
+      expect(ctx.movePanelItem).toHaveBeenLastCalledWith('a', 'rail', 0);
+      expect(await drop(cell('grid', 0), () => cell('rail', 2))).toBe(true);
+      expect(ctx.movePanelItem).toHaveBeenLastCalledWith('a', 'rail', 2);
+      expect(bar()!.textContent).toContain('a → modal.create.core');
+      expect(ctx.moveGridItemToSlot).not.toHaveBeenCalled();
+    });
+
+    it('a folder cannot go in the panel', async () => {
+      await drop(cell('grid', 2), () => cell('rail', 0));
+      expect(ctx.movePanelItem).not.toHaveBeenCalled();
+      expect(ctx.moveGridItemToSlot).not.toHaveBeenCalled();
+      expect(bar()).toBeNull();
+    });
+
+    it('the spot below the last panel card is a target only for a card from the board', () => {
+      expect(cell('rail', 2)).toBeNull();
+      document.elementFromPoint = () => cell('rail', 0);
+      fireEvent.pointerDown(cell('rail', 0), ptr);
+      hold();
+      expect(cell('rail', 2)).toBeNull();
+      fireEvent.pointerUp(window, ptr);
+    });
+
+    it('a later move takes the old undo message away', async () => {
+      await drop(cell('rail', 1), () => cell('grid', 1));
+      expect(bar()).not.toBeNull();
+      await drop(cell('grid', 0), () => cell('grid', 1));
+      expect(ctx.moveGridItemToSlot).toHaveBeenCalled();
+      expect(bar()).toBeNull();
     });
   });
 

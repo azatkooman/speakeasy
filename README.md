@@ -62,6 +62,9 @@ key), so it has to survive every visual change.
   anything on it
 - In parent mode, hold and drag a card to swap it with another, move it to an empty cell, or drop it
   on a folder to put it inside, with undo. Folders only trade places
+- Cards also drag between the side panel and the board, with undo. On a card they trade places; below
+  the last panel card they join the panel. The panel has no gaps, so it closes up when a card leaves.
+  An empty or hidden panel is not on screen: use "Always on screen" in the card editor for its first card
 - Export a child to one file and restore it on another device — the system share sheet on Android
   and iOS, a download on the web. The app then says where the file went. Slots are copied verbatim, and a restore always adds a new child rather
   than overwriting one

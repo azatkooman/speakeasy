@@ -7,7 +7,8 @@ export type DropZone = 'grid' | 'rail';
 export interface DragState {
   zone: DropZone;
   fromSlot: number;
-  /** The same-zone cell under the finger, or null when over anything else. */
+  /** The cell under the finger that would take the item, or null for both. */
+  overZone: DropZone | null;
   overSlot: number | null;
   /** True when letting go would put the item inside that cell, not trade places. */
   into: boolean;
@@ -25,10 +26,14 @@ interface Options {
    * pointer-down. Move by it, not by fromSlot: a save that finishes during the
    * hold reloads the board, and fromSlot may then hold a different item.
    */
-  onDrop: (zone: DropZone, fromSlot: number, toSlot: number, itemId: string | undefined) => void;
+  onDrop: (zone: DropZone, fromSlot: number, toSlot: number, itemId: string | undefined, toZone: DropZone) => void;
   /** Whether dropping this item on that cell puts it inside, as with a card on a folder. */
-  dropsInto?: (zone: DropZone, itemId: string | undefined, toSlot: number) => boolean;
+  dropsInto?: (toZone: DropZone, itemId: string | undefined, toSlot: number) => boolean;
+  /** Whether this item may be dropped in the other zone. Without it, none may. */
+  canCross?: (itemId: string | undefined) => boolean;
   scrollContainers: ScrollContainers;
+  /** A bar lying over the bottom of the lists. They scroll above it, where the finger can see. */
+  cover?: React.RefObject<HTMLElement | null>;
   /**
    * The narrowest element that holds every draggable cell. The listener that
    * stops scrolling during a drag goes here, not on document: a non-passive
@@ -58,12 +63,16 @@ const CLICK_WINDOW_MS = 400;
 
 const IGNORE_SELECTOR = '[data-cell-edit],[data-cell-reorder]';
 
+interface Target { zone: DropZone; slot: number }
+
 interface Session {
   pointerId: number;
   zone: DropZone;
   fromSlot: number;
   itemId: string | undefined;
-  overSlot: number | null;
+  /** Read at pick-up: whether the item may land in the other zone. */
+  crosses: boolean;
+  over: Target | null;
   into: boolean;
   cell: HTMLElement;
   startX: number;
@@ -78,12 +87,16 @@ interface Session {
 
 const preventDefault = (e: Event) => e.preventDefault();
 
-const hitTest = (zone: DropZone, x: number, y: number): number | null => {
+const hitTest = (s: Session, x: number, y: number): Target | null => {
   const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop-slot]');
-  if (!el || el.dataset.dropZone !== zone) return null;
+  if (!el) return null;
+  const zone = el.dataset.dropZone as DropZone;
+  if (zone !== s.zone && !s.crosses) return null;
   const slot = Number(el.dataset.dropSlot);
-  return Number.isFinite(slot) ? slot : null;
+  return Number.isFinite(slot) ? { zone, slot } : null;
 };
+
+const isOrigin = (s: Session, t: Target) => t.zone === s.zone && t.slot === s.fromSlot;
 
 const makeGhost = (cell: HTMLElement, x: number, y: number): HTMLElement => {
   const rect = cell.getBoundingClientRect();
@@ -119,7 +132,9 @@ const createController = (
   setDrag: (d: DragState | null) => void,
   getOnDrop: () => Options['onDrop'],
   getDropsInto: () => Options['dropsInto'],
+  getCanCross: () => Options['canCross'],
   getContainers: () => ScrollContainers,
+  getCover: () => HTMLElement | null | undefined,
 ) => {
   let session: Session | null = null;
   /** True from pick-up until the lift's click window closes. */
@@ -128,13 +143,18 @@ const createController = (
   let closeClickWindow: (() => void) | null = null;
 
   const updateOver = (s: Session) => {
-    const over = hitTest(s.zone, s.x, s.y);
-    if (over === s.overSlot) return;
-    s.overSlot = over;
-    s.into = over !== null && over !== s.fromSlot && !!getDropsInto()?.(s.zone, s.itemId, over);
+    const over = hitTest(s, s.x, s.y);
+    if (over?.zone === s.over?.zone && over?.slot === s.over?.slot) return;
+    s.over = over;
+    s.into = !!over && !isOrigin(s, over) && !!getDropsInto()?.(over.zone, s.itemId, over.slot);
     placeGhost(s);
-    setDrag({ zone: s.zone, fromSlot: s.fromSlot, overSlot: over, into: s.into });
+    showDrag(s);
   };
+
+  const showDrag = (s: Session) => setDrag({
+    zone: s.zone, fromSlot: s.fromSlot,
+    overZone: s.over?.zone ?? null, overSlot: s.over?.slot ?? null, into: s.into,
+  });
 
   const placeGhost = (s: Session) => {
     if (s.ghost) {
@@ -188,15 +208,28 @@ const createController = (
     closeClickWindow = close;
   };
 
+  /** The list under the finger scrolls. Anywhere else, the one the item came from. */
+  const scrollBox = (s: Session): HTMLElement | null => {
+    const boxes = getContainers();
+    if (s.crosses) {
+      for (const box of [boxes.grid.current, boxes.rail.current]) {
+        const rect = box?.getBoundingClientRect();
+        if (rect && s.x >= rect.left && s.x < rect.right) return box;
+      }
+    }
+    return boxes[s.zone].current;
+  };
+
   const autoScroll = () => {
     const s = session;
     if (!s?.active) return;
-    const box = getContainers()[s.zone].current;
+    const box = scrollBox(s);
     if (box) {
       const rect = box.getBoundingClientRect();
+      const bottom = Math.min(rect.bottom, getCover()?.getBoundingClientRect().top ?? Infinity);
       let depth = 0; // how far into the edge band, negative at the top
       if (s.y < rect.top + EDGE_PX) depth = s.y - (rect.top + EDGE_PX);
-      else if (s.y > rect.bottom - EDGE_PX) depth = s.y - (rect.bottom - EDGE_PX);
+      else if (s.y > bottom - EDGE_PX) depth = s.y - (bottom - EDGE_PX);
       const step = Math.max(-MAX_SCROLL_PX, Math.min(MAX_SCROLL_PX, depth * MAX_SCROLL_PX / EDGE_PX));
       if (step !== 0) {
         const before = box.scrollTop;
@@ -223,8 +256,9 @@ const createController = (
     placeGhost(s);
     document.body.appendChild(s.ghost);
 
-    s.overSlot = s.fromSlot;
-    setDrag({ zone: s.zone, fromSlot: s.fromSlot, overSlot: s.fromSlot, into: false });
+    s.crosses = !!getCanCross()?.(s.itemId);
+    s.over = { zone: s.zone, slot: s.fromSlot };
+    showDrag(s);
     s.frame = requestAnimationFrame(autoScroll);
   };
 
@@ -245,14 +279,14 @@ const createController = (
     const s = session;
     if (!s || e.pointerId !== s.pointerId) return;
     if (!s.active) { cancel(); return; }
-    const over = hitTest(s.zone, e.clientX, e.clientY);
+    const over = hitTest(s, e.clientX, e.clientY);
     end();
 
     // Set up before onDrop so a throwing onDrop cannot leave isDragActive()
     // stuck at true.
     openClickWindow();
 
-    if (over !== null && over !== s.fromSlot) getOnDrop()(s.zone, s.fromSlot, over, s.itemId);
+    if (over && !isOrigin(s, over)) getOnDrop()(s.zone, s.fromSlot, over.slot, s.itemId, over.zone);
   }
 
   /**
@@ -287,7 +321,8 @@ const createController = (
       zone,
       fromSlot: slot,
       itemId,
-      overSlot: null,
+      crosses: false,
+      over: null,
       into: false,
       cell: e.currentTarget as HTMLElement,
       startX: e.clientX,
@@ -315,8 +350,8 @@ const createController = (
 const preventContextMenu = (e: React.MouseEvent) => e.preventDefault();
 
 /**
- * Hold a card about 400 ms, drag it, let go on another cell of the same zone
- * to swap them. For parent mode.
+ * Hold a card about 400 ms, drag it, let go on another cell to swap them. An
+ * item stays in its own zone unless `canCross` allows it out. For parent mode.
  *
  * Listens on window rather than on the cell: the cell's button holds pointer
  * capture (see useSelectable), so moves and the lift are retargeted to that
@@ -326,14 +361,18 @@ const preventContextMenu = (e: React.MouseEvent) => e.preventDefault();
  * board is never mistaken for a drag. Empty grid cells pass draggable=false:
  * they are drop targets only.
  */
-export const useDragReorder = ({ enabled, onDrop, dropsInto, scrollContainers, touchRoot }: Options) => {
+export const useDragReorder = ({ enabled, onDrop, dropsInto, canCross, scrollContainers, cover, touchRoot }: Options) => {
   const [drag, setDrag] = useState<DragState | null>(null);
   const onDropRef = useRef(onDrop);
   const dropsIntoRef = useRef(dropsInto);
+  const canCrossRef = useRef(canCross);
+  const coverRef = useRef(cover);
   const containersRef = useRef(scrollContainers);
   useEffect(() => {
     onDropRef.current = onDrop;
     dropsIntoRef.current = dropsInto;
+    canCrossRef.current = canCross;
+    coverRef.current = cover;
     containersRef.current = scrollContainers;
   });
 
@@ -341,7 +380,9 @@ export const useDragReorder = ({ enabled, onDrop, dropsInto, scrollContainers, t
     setDrag,
     () => onDropRef.current,
     () => dropsIntoRef.current,
+    () => canCrossRef.current,
     () => containersRef.current,
+    () => coverRef.current?.current,
   ));
 
   // Leaving parent mode drops whatever is in hand; so does unmounting.

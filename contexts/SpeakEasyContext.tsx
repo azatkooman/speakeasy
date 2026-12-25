@@ -28,6 +28,7 @@ export const SETTINGS_FLUSH_DELAY_MS = 200;
 import { detectDeviceLanguage } from '../utils/languages.ts';
 import { useDocumentLang } from '../utils/useDocumentLang.ts';
 import { isRailShown, nextRailSlot } from '../utils/rail.ts';
+import { planPanelMove, planRestore, type Place } from '../utils/panelMoves.ts';
 
 /** A grid cell's occupant: a card or a folder, tagged with which. */
 type GridOccupant = (AACItem & { type: 'card' }) | (Category & { type: 'folder' });
@@ -106,7 +107,11 @@ interface SpeakEasyContextType {
   /** Read a backup in as a NEW child, and switch to it. Never overwrites. */
   importProfileFile: (file: File) => Promise<ImportResult>;
   /** Lands in `slot` if it is given and free, otherwise in the first free cell. */
-  moveItemToFolder: (item: AACItem | Category, type: 'card' | 'folder', targetFolderId: string, slot?: number) => Promise<void>;
+  moveItemToFolder: (item: AACItem | Category, type: 'card' | 'folder', targetFolderId: string) => Promise<void>;
+  /** Drops a card across the line between the side panel and the board. */
+  movePanelItem: (itemId: string, toZone: 'grid' | 'rail', toIndex: number) => Promise<void>;
+  /** Undo for a move: puts cards back where they were shown. */
+  restorePlaces: (places: Place[]) => Promise<void>;
 
   /**
    * The single entry point a cell should call. Applies auditory preview if it
@@ -1132,13 +1137,29 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       await reloadCurrentData();
   };
 
+  const movePanelItem = async (itemId: string, toZone: 'grid' | 'rail', toIndex: number) => {
+      const plan = planPanelMove(gridCells, coreItems, itemId, toZone, toIndex, currentFolderId);
+      if (plan.cards.length === 0) return;
+      // One write for all the cards, so a trade is never saved half done.
+      await saveItemsBatch(plan.cards);
+      for (const folder of plan.folders) await saveCategory(folder);
+      await reloadCurrentData();
+  };
+
+  const restorePlaces = async (places: Place[]) => {
+      const cards = planRestore(library, categories, currentBoardId, places);
+      if (cards.length === 0) return;
+      await saveItemsBatch(cards);
+      await reloadCurrentData();
+  };
+
   const reorderGrid = async (itemId: string, direction: -1 | 1) => {
       const from = gridCells.findIndex(c => c && c.id === itemId);
       if (from === -1) return;
       await moveGridItemToSlot(itemId, from + direction);
   };
 
-  const moveItemToFolder = async (gridItem: any, type: 'card'|'folder', targetId: string, wantedSlot?: number) => {
+  const moveItemToFolder = async (gridItem: any, type: 'card'|'folder', targetId: string) => {
      // `type` marks what a grid cell holds; it is not part of the record.
      const { type: _type, ...item } = gridItem;
      const taken = new Set(
@@ -1150,10 +1171,11 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                  .map(c => c.slot))
              .filter((s): s is number => typeof s === 'number')
      );
-     let slot = wantedSlot !== undefined && !taken.has(wantedSlot) ? wantedSlot : 0;
+     let slot = 0;
      while (taken.has(slot)) slot++;
 
-     if (type === 'card') await saveItem({ ...item, category: targetId, slot });
+     // A folder holds board cards, so a side panel card put in one leaves the panel.
+     if (type === 'card') await saveItem({ ...item, isCore: false, category: targetId, slot });
      else await saveCategory({ ...item, parentId: targetId, slot });
      await reloadCurrentData();
   };
@@ -1395,7 +1417,7 @@ export const SpeakEasyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setEditMode: setIsEditMode, setSearchQuery, setIsSearchActive,
       switchProfile, switchBoard, navigateToFolder, navigateBackFolder, navigateBackBoard,
       createProfile, updateProfile, removeProfile, createBoard, updateBoard, removeBoard, setBoardGridSize, railShown, setBoardShowRail,
-      saveCard, saveFolderObj, saveLinkBoard, deleteCard, deleteFolderObj, reorderCore, moveGridItemToSlot, moveCoreItemToIndex, addStarterVocabulary, exportCurrentProfile, importProfileFile, reorderGrid, moveItemToFolder,
+      saveCard, saveFolderObj, saveLinkBoard, deleteCard, deleteFolderObj, reorderCore, moveGridItemToSlot, moveCoreItemToIndex, addStarterVocabulary, exportCurrentProfile, importProfileFile, reorderGrid, moveItemToFolder, movePanelItem, restorePlaces,
       selectItem, addTypedWord, vocabulary, previewItemId, addToSentence, removeFromSentence, removeLastFromSentence, clearSentence, playSentence, setSentenceFromHistory,
       learning: settings.learning, updateLearning, markLearningOffered, tapLearningCard, stepMapOpen, setStepMapOpen
   };

@@ -17,9 +17,16 @@ move apps on a phone's home screen.
 
 - Reordering the sentence bar. It is used by the child in child mode, so it is its own
   design. Next step after this one.
-- Dragging between the rail and the board. (Dropping a card on a folder was added on
-  2026-12-22: it goes inside, with undo. Folders still trade places.)
-- Undo. Dragging the card back is the undo.
+- Undo for a move within the board or within the rail. Dragging the card back is the undo.
+
+## Added later
+
+- 2026-12-22: a card dropped on a folder goes inside, with undo. Folders still trade places.
+- 2026-12-25: cards drag between the rail and the board, with undo. On an empty cell the card moves
+  there; on a card the two trade places; on a folder it goes inside. From the board, the space below
+  the last rail card joins the rail. Folders cannot go in the rail. The rail has no gaps, so the
+  cards below move up when one leaves; undo puts every card back where it was. The rules are in
+  `utils/panelMoves.ts`.
 
 ## Anti-goals
 
