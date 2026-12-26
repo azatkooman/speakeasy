@@ -4,6 +4,7 @@ import { Search, ChevronLeft, Lock, Unlock, Hand } from 'lucide-react';
 import { usesChildScreen } from '../utils/learning.ts';
 import { useSpeakEasy } from '../contexts/SpeakEasyContext.tsx';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { isSparrow } from '../utils/appName.ts';
 
 export const Header: React.FC = () => {
   const { 
@@ -89,7 +90,9 @@ export const Header: React.FC = () => {
                         </button>
                     ) : (
                         <div className="flex items-center space-x-2">
-                            <div className="w-9 h-9 bg-primary rounded-xl flex items-center justify-center text-white font-black text-lg shadow-md">S</div>
+                            {isSparrow()
+                              ? <img data-app-logo src="/icons/sparrow.svg" alt="" className="w-9 h-9 rounded-xl shadow-md" />
+                              : <div data-app-logo className="w-9 h-9 bg-primary rounded-xl flex items-center justify-center text-white font-black text-lg shadow-md">S</div>}
                             <h1 className="font-extrabold text-slate-700 text-xl hidden sm:block">{t('app.title')}</h1>
                         </div>
                     )}

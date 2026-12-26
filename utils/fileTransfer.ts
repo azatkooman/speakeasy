@@ -16,6 +16,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { appName } from './appName';
 
 const isNative = typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform
   ? Capacitor.isNativePlatform()
@@ -130,7 +131,7 @@ export const saveTextFile = async (filename: string, text: string, mime = 'appli
 /** Read a file the parent picked. Rejects a file too large to be one of ours. */
 export const readTextFile = async (file: File, maxBytes = 128 * 1024 * 1024): Promise<string> => {
   if (file.size > maxBytes) {
-    throw new TransferUnavailableError('That file is too large to be a SpeakEasy backup.');
+    throw new TransferUnavailableError(`That file is too large to be a ${appName()} backup.`);
   }
   return await file.text();
 };

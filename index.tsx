@@ -6,6 +6,10 @@ import App from './App.tsx';
 // Vite/PostCSS builds them into the bundle instead of the app fetching a
 // stylesheet from cdn.tailwindcss.com at runtime.
 import './index.css';
+import { appName } from './utils/appName.ts';
+
+// VoiceOver reads the page title when it enters the app.
+document.title = `${appName()} AAC`;
 
 const rootElement = document.getElementById('root');
 

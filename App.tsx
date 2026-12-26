@@ -10,6 +10,7 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { handleBack } from './utils/backStack.ts';
+import { appName } from './utils/appName.ts';
 
 const MainLayout: React.FC = () => {
   const { isInitializing, initError, settings } = useSpeakEasy();
@@ -62,7 +63,7 @@ const MainLayout: React.FC = () => {
           <div className="mx-auto w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center">
             <AlertTriangle size={28} />
           </div>
-          <h1 className="text-xl font-bold text-slate-800">SpeakEasy could not start</h1>
+          <h1 className="text-xl font-bold text-slate-800">{appName()} could not start</h1>
           <p className="text-sm text-slate-500">
             Your boards and cards are still saved on this device. Restarting usually fixes this.
           </p>

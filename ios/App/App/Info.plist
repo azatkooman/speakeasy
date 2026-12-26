@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>SpeakEasy AAC</string>
+	<string>Sparrow</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,9 +25,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>SpeakEasy uses the camera so you can take a photo for a card.</string>
+	<string>Sparrow uses the camera so you can take a photo for a card.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>SpeakEasy uses the microphone so you can record your own voice for a card.</string>
+	<string>Sparrow uses the microphone so you can record your own voice for a card.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

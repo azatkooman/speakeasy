@@ -5,6 +5,7 @@ import {
   saveProfile, saveBoardsBatch, saveCategoriesBatch, saveItemsBatch,
   readAssetAsDataUrl,
 } from './storage';
+import { appName } from '../utils/appName';
 
 /**
  * Export and import one child's boards as a single file.
@@ -146,7 +147,7 @@ export const backupFilename = (profileName: string, at: number = Date.now()): st
   const pad = (n: number) => String(n).padStart(2, '0');
   const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const safe = (profileName || 'child').replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '');
-  return `speakeasy-${safe || 'child'}-${stamp}.json`;
+  return `${appName().toLowerCase()}-${safe || 'child'}-${stamp}.json`;
 };
 
 export const serializeBackup = (backup: BackupFile): string => JSON.stringify(backup);
@@ -167,18 +168,18 @@ export const parseBackup = (text: string): BackupFile => {
   try {
     raw = JSON.parse(text);
   } catch {
-    throw new BackupError('That file is not a SpeakEasy backup — it is not readable as JSON.');
+    throw new BackupError(`That file is not a ${appName()} backup — it is not readable as JSON.`);
   }
-  if (!isObject(raw)) throw new BackupError('That file is not a SpeakEasy backup.');
+  if (!isObject(raw)) throw new BackupError(`That file is not a ${appName()} backup.`);
   if (raw.format !== BACKUP_FORMAT) {
-    throw new BackupError('That file is not a SpeakEasy backup.');
+    throw new BackupError(`That file is not a ${appName()} backup.`);
   }
   if (typeof raw.version !== 'number' || !Number.isFinite(raw.version)) {
     throw new BackupError('That backup has no version and cannot be read.');
   }
   if (raw.version > BACKUP_VERSION) {
     throw new BackupError(
-      'That backup was made by a newer version of SpeakEasy. Update the app and try again.',
+      `That backup was made by a newer version of ${appName()}. Update the app and try again.`,
     );
   }
   if (!isObject(raw.profile) || typeof raw.profile.name !== 'string' || typeof raw.profile.id !== 'string') {
