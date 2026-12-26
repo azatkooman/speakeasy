@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
 import type { AppLanguage } from '../types';
-import { guideUrl } from './guideHtml';
+import { guideUrl } from './siteUrls';
 
 /**
  * Hand the guide's link to whoever the parent picks: a specialist, a grandparent,

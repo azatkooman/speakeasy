@@ -65,3 +65,14 @@ describe('the side column switch in Settings', () => {
     expect(withStep(1, false)).toEqual({ note: false, size: true, rail: true });
   });
 });
+
+describe('the privacy policy in Settings', () => {
+  afterEach(cleanup);
+
+  it('is a link that opens outside the app', () => {
+    open(true);
+    const link = screen.getByRole('link', { name: 'modal.settings.privacy', hidden: true });
+    expect(link.getAttribute('href')).toMatch(/^https:\/\/.+\/privacy\/$/);
+    expect(link.getAttribute('target')).toBe('_blank');
+  });
+});

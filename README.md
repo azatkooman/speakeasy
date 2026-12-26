@@ -15,7 +15,8 @@ Current build: **versionCode 19 / 2.4.0**. minSdk 24, targetSdk 36.
 **The name.** The app is becoming **Sparrow AAC**, one store at a time: iPhone and iPad first, then
 Android and the web. `utils/appName.ts` decides which name shows, and texts use `{app}` for it. The
 sparrow is drawn once, in `public/icons/sparrow.svg`; `node scripts/render-sparrow.mjs` makes the
-iPhone icon and start picture from it. The app id, database name and backup mark keep the old name
+iPhone icon and start picture from it. The web pages (guide, privacy, support) already say Sparrow AAC
+and explain that SpeakEasy AAC is the same app; their address is in `utils/siteUrls.ts`. The app id, database name and backup mark keep the old name
 for good, because a device finds a family's boards by them.
 
 ## What this is, and what it must not do

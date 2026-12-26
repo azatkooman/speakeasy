@@ -179,6 +179,7 @@ export type TranslationKey =
   | 'modal.settings.grid_board'
   | 'modal.settings.grid_learning'
   | 'modal.settings.show_rail'
+  | 'modal.settings.privacy'
   | 'modal.settings.show_rail_desc'
   | 'modal.settings.return_home'
   | 'modal.settings.return_home_desc'
@@ -563,6 +564,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.grid_board': 'Applies to this board',
     'modal.settings.grid_learning': 'Set by the learning steps until step 5',
     'modal.settings.show_rail': 'Show side column',
+    'modal.settings.privacy': 'Privacy policy',
     'modal.settings.show_rail_desc': 'Hide it for more room and bigger cards',
     'modal.settings.return_home': 'Return home after choosing',
     'modal.settings.return_home_desc': 'Go back to the main board after a word is picked',
@@ -955,6 +957,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.grid_board': 'Применяется к этой доске',
     'modal.settings.grid_learning': 'До шага 5 размер задают шаги обучения',
     'modal.settings.show_rail': 'Показывать боковую колонку',
+    'modal.settings.privacy': 'Политика конфиденциальности',
     'modal.settings.show_rail_desc': 'Скройте её, чтобы карточки были крупнее',
     'modal.settings.return_home': 'Возврат на главную после выбора',
     'modal.settings.return_home_desc': 'Возвращаться на главную доску после выбора слова',
@@ -1347,6 +1350,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.grid_board': 'Concerne ce tableau',
     'modal.settings.grid_learning': 'Réglée par les étapes d\'apprentissage jusqu\'à l\'étape 5',
     'modal.settings.show_rail': 'Afficher la colonne latérale',
+    'modal.settings.privacy': 'Politique de confidentialité (en anglais)',
     'modal.settings.show_rail_desc': 'Masquez-la pour des cartes plus grandes',
     'modal.settings.return_home': 'Retour à l\'accueil après le choix',
     'modal.settings.return_home_desc': 'Revenir au tableau principal après le choix d\'un mot',
@@ -1739,6 +1743,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.grid_board': 'Se aplica a este tablero',
     'modal.settings.grid_learning': 'Lo ajustan los pasos de aprendizaje hasta el paso 5',
     'modal.settings.show_rail': 'Mostrar la columna lateral',
+    'modal.settings.privacy': 'Política de privacidad (en inglés)',
     'modal.settings.show_rail_desc': 'Ocúltala para tener tarjetas más grandes',
     'modal.settings.return_home': 'Volver al inicio tras elegir',
     'modal.settings.return_home_desc': 'Regresar al tablero principal después de elegir una palabra',
@@ -2131,6 +2136,7 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.grid_board': 'Gilt für diese Tafel',
     'modal.settings.grid_learning': 'Wird bis Schritt 5 von den Lernschritten festgelegt',
     'modal.settings.show_rail': 'Seitenleiste anzeigen',
+    'modal.settings.privacy': 'Datenschutzerklärung (auf Englisch)',
     'modal.settings.show_rail_desc': 'Ausblenden für mehr Platz und größere Karten',
     'modal.settings.return_home': 'Nach der Auswahl zum Start',
     'modal.settings.return_home_desc': 'Nach einem gewählten Wort zurück zur Haupttafel',
@@ -2360,8 +2366,9 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
  */
 export type VocabKey = `vocab.${string}`;
 
-export const getTranslation = (lang: AppLanguage, key: TranslationKey | VocabKey): string => {
+/** `{app}` in a text becomes the app's name on this device, or `name` where a page needs another. */
+export const getTranslation = (lang: AppLanguage, key: TranslationKey | VocabKey, name: string = appName()): string => {
   if (key.startsWith('vocab.')) return vocabLabel(key, lang) ?? key;
   const text = translations[lang][key as TranslationKey] || translations['en'][key as TranslationKey] || key;
-  return text.replaceAll('{app}', appName());
+  return text.replaceAll('{app}', name);
 };

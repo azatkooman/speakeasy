@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { X, Monitor, Volume2, Grid, Languages, Sparkles, AlertTriangle, Home, Palette, Hand, ScanLine, BookPlus, Check, Download, Upload, Save, ChevronRight } from 'lucide-react';
+import { X, Monitor, Volume2, Grid, Languages, Sparkles, AlertTriangle, Home, Palette, Hand, ScanLine, BookPlus, Check, Download, Upload, Save, ChevronRight, ShieldCheck, ExternalLink } from 'lucide-react';
 import { AppSettings } from '../types';
 import { voiceService, listDeviceVoices, DeviceVoice } from '../services/voice';
 import { LANGUAGES, getLanguageOption } from '../utils/languages';
@@ -8,6 +8,7 @@ import Dialog from './Dialog.tsx';
 import { useSpeakEasy } from '../contexts/SpeakEasyContext.tsx';
 import { TransferCancelledError } from '../utils/fileTransfer';
 import { usesChildScreen } from '../utils/learning';
+import { privacyUrl } from '../utils/siteUrls';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -718,6 +719,17 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
              )}
           </section>
+
+          <a
+            href={privacyUrl(settings.language)}
+            target="_blank"
+            rel="noopener"
+            className="flex items-center gap-2 min-h-[44px] text-sm font-bold text-slate-600 hover:text-indigo-700"
+          >
+            <ShieldCheck size={18} className="text-indigo-600 shrink-0" aria-hidden="true" />
+            <span>{t('modal.settings.privacy')}</span>
+            <ExternalLink size={14} className="text-slate-400 shrink-0" aria-hidden="true" />
+          </a>
 
         </div>
         

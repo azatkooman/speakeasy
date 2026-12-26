@@ -1,5 +1,6 @@
 import type { AppLanguage } from '../types';
 import { getTranslation, type TranslationKey } from '../services/translations';
+import { SITE_URL } from './siteUrls';
 import { STEPS, stepKey, introKey, HELP_TOPICS, helpKey } from './learningContent';
 
 /**
@@ -11,12 +12,20 @@ import { STEPS, stepKey, introKey, HELP_TOPICS, helpKey } from './learningConten
  * /guide/<lang>/. "Save as PDF" is the browser's own print dialog.
  */
 
-/** The one place the site address lives; a custom domain later is a one-line change. */
-export const GUIDE_BASE_URL = 'https://speakeasy-phi-nine.vercel.app';
+/** The web pages already use the new name, on every device. See utils/appName.ts for the app itself. */
+const NAME = 'Sparrow AAC';
+
+/** Goes away once Android and the web have the new name too. */
+export const SAME_APP: Record<AppLanguage, string> = {
+  en: 'Sparrow AAC and SpeakEasy AAC are the same app. On Android and on the web it still has its old name, SpeakEasy AAC.',
+  ru: 'Sparrow AAC и SpeakEasy AAC: это одно и то же приложение. На Android и в браузере оно пока носит прежнее имя, SpeakEasy AAC.',
+  fr: 'Sparrow AAC et SpeakEasy AAC sont la même application. Sur Android et sur le web, elle porte encore son ancien nom, SpeakEasy AAC.',
+  es: 'Sparrow AAC y SpeakEasy AAC son la misma aplicación. En Android y en la web todavía lleva su nombre anterior, SpeakEasy AAC.',
+  de: 'Sparrow AAC und SpeakEasy AAC sind dieselbe App. Auf Android und im Web heißt sie noch SpeakEasy AAC.',
+};
+
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.azatkooman.speakeasy';
 export const GUIDE_LANGS: AppLanguage[] = ['en', 'ru', 'fr', 'es', 'de'];
-
-export const guideUrl = (lang: AppLanguage): string => `${GUIDE_BASE_URL}/guide/${lang}/`;
 
 export const escapeHtml = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -45,7 +54,7 @@ const STYLE = `
 
 export const renderGuideHtml = (lang: AppLanguage): string => {
   const raw = (k: TranslationKey) =>
-    getTranslation(lang, k).replace(/\{name\}/g, getTranslation(lang, 'guide.child'));
+    getTranslation(lang, k, NAME).replace(/\{name\}/g, getTranslation(lang, 'guide.child'));
   const tx = (k: TranslationKey) => escapeHtml(raw(k));
 
   const intro = ([1, 2, 3] as const).map(n => `
@@ -70,7 +79,7 @@ export const renderGuideHtml = (lang: AppLanguage): string => {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${tx('guide.title')} | SpeakEasy</title>
+<title>${tx('guide.title')} | ${NAME}</title>
 <meta name="description" content="${tx('guide.intro')}">
 <style>${STYLE}</style>
 </head>
@@ -87,7 +96,8 @@ export const renderGuideHtml = (lang: AppLanguage): string => {
   ${help}
 </main>
 <footer>
-  <p>${tx('guide.get_app')} <a href="${PLAY_URL}">Google Play</a> · <a href="${GUIDE_BASE_URL}/">${escapeHtml(GUIDE_BASE_URL.replace('https://', ''))}</a></p>
+  <p>${tx('guide.get_app')} <a href="${PLAY_URL}">Google Play</a> · <a href="${SITE_URL}/">${escapeHtml(SITE_URL.replace('https://', ''))}</a></p>
+  <p>${escapeHtml(SAME_APP[lang])}</p>
   <p>${tx('guide.footer_credit')}</p>
   <p>${tx('guide.footer_disclaimer')}</p>
 </footer>
