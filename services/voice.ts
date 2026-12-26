@@ -154,7 +154,11 @@ class VoiceService {
              });
         }
 
-        const utterance = new SpeechSynthesisUtterance(sanitizedText);
+        // Apple's voices say "capital I" for a capital letter on its own, so the
+        // card "I" goes to the voice as "i", which sounds right. See
+        // tests/voice-single-letter.test.ts.
+        const spoken = /^\p{Lu}$/u.test(sanitizedText.normalize('NFC')) ? sanitizedText.toLowerCase() : sanitizedText;
+        const utterance = new SpeechSynthesisUtterance(spoken);
         
         // CRITICAL: Assign to class property to prevent Android WebView garbage collection
         this.currentUtterance = utterance;
