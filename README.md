@@ -6,7 +6,9 @@ An Augmentative and Alternative Communication (AAC) app for children who speak l
 The child taps cards with pictures to build a sentence, and the device says it aloud.
 
 Published on Google Play as `com.azatkooman.speakeasy`, and deployed on the web at
-[speakeasy-phi-nine.vercel.app](https://speakeasy-phi-nine.vercel.app).
+[speakeasy-phi-nine.vercel.app](https://speakeasy-phi-nine.vercel.app) and
+[sparrow.azatkooman.org](https://sparrow.azatkooman.org). Both show the same site; keep the first one, because a
+browser stores boards separately for each address.
 
 Current build: **versionCode 19 / 2.4.0**. minSdk 24, targetSdk 36.
 

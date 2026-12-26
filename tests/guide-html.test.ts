@@ -36,7 +36,7 @@ describe('the printable web guide', () => {
   });
 
   it('links are built from the one base URL', () => {
-    expect(guideUrl('ru')).toBe('https://speakeasy-phi-nine.vercel.app/guide/ru/');
+    expect(guideUrl('ru')).toBe('https://sparrow.azatkooman.org/guide/ru/');
     expect(GUIDE_LANGS).toEqual(['en', 'ru', 'fr', 'es', 'de']);
   });
 });
