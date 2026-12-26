@@ -324,7 +324,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                        <option value={settings.speechVoiceLang}>{settings.speechVoiceLang}</option>
                      )}
                      {voices.map(v => (
-                       <option key={v.lang} value={v.lang}>{v.lang} — {v.name}</option>
+                       <option key={v.lang} value={v.lang}>
+                         {v.gender ? `${v.name}, ${t(v.gender === 'man' ? 'modal.settings.voice_man' : 'modal.settings.voice_woman')}` : v.name}
+                       </option>
                      ))}
                    </select>
                    <p className="mt-2 text-xs text-slate-400 font-medium">

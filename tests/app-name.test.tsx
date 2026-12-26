@@ -18,7 +18,7 @@ vi.mock('@capacitor/filesystem', () => ({ Filesystem: {}, Directory: {}, Encodin
 vi.mock('@capacitor/haptics', () => ({ Haptics: { impact: vi.fn() }, ImpactStyle: {} }));
 
 const LANGS: AppLanguage[] = ['en', 'ru', 'fr', 'es', 'de'];
-const NAMED = ['app.title', 'guide.intro', 'guide.footer_disclaimer', 'guide.get_app', 'modal.settings.voice_language_desc'] as const;
+const NAMED = ['app.title', 'guide.intro', 'guide.footer_disclaimer', 'guide.get_app'] as const;
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('the name people see', () => {

@@ -16,7 +16,8 @@ vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => platform !== 'web', getPlatform: () => platform, convertFileSrc: (p: string) => p },
   registerPlugin: () => ({ getVoices, openSettings }),
 }));
-vi.mock('@capgo/capacitor-speech-synthesis', () => ({ SpeechSynthesis: { speak: vi.fn(), cancel: vi.fn() } }));
+const appleVoices = vi.fn();
+vi.mock('@capgo/capacitor-speech-synthesis', () => ({ SpeechSynthesis: { speak: vi.fn(), cancel: vi.fn(), getVoices: appleVoices } }));
 vi.mock('@capacitor/filesystem', () => ({ Filesystem: {}, Directory: {}, Encoding: {} }));
 vi.mock('@capacitor/share', () => ({ Share: {} }));
 vi.mock('../contexts/SpeakEasyContext.tsx', () => ({
@@ -50,8 +51,8 @@ describe('voices on Android', () => {
     await show();
     expect(options()).toEqual([
       ['', 'modal.settings.voice_language_default'],
-      ['kk-KZ', 'kk-KZ — Kazakh (Kazakhstan)'],
-      ['ru-RU', 'ru-RU — Russian (Russia)'],
+      ['kk-KZ', 'Kazakh'],
+      ['ru-RU', 'Russian'],
     ]);
   });
 
@@ -82,5 +83,46 @@ describe('voices on Android', () => {
     await show();
     expect(button()).toBeNull();
     expect(getVoices).not.toHaveBeenCalled();
+  });
+});
+
+describe('the voice list on iPhone', () => {
+  const web = (...v: [string, string][]) => vi.stubGlobal('speechSynthesis', {
+    getVoices: () => v.map(([lang, name]) => ({ lang, name })), addEventListener() {}, removeEventListener() {},
+  });
+  beforeEach(() => {
+    vi.resetModules();
+    platform = 'ios';
+    web(['de-DE', 'Anna'], ['en-GB', 'Daniel'], ['en-US', 'Samantha'], ['en-US', 'Fred'], ['ru-RU', 'Milena']);
+    appleVoices.mockReset().mockResolvedValue({ voices: [
+      { name: 'Daniel', language: 'en-GB', gender: 'male' }, { name: 'Samantha', language: 'en-US', gender: 'female' },
+      { name: 'Fred', language: 'en-US', gender: 'male' }, { name: 'Milena', language: 'ru-RU', gender: 'female' },
+      { name: 'Anna', language: 'de-DE', gender: 'neutral' },
+    ] });
+  });
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+  it('says the accent in words and whether it is a man or a woman, with the app’s language first', async () => {
+    await show();
+    expect(options().slice(1)).toEqual([
+      ['en-US', 'American English, modal.settings.voice_woman'],
+      ['en-GB', 'British English, modal.settings.voice_man'],
+      ['de-DE', 'German'],
+      ['ru-RU', 'Russian, modal.settings.voice_woman'],
+    ]);
+  });
+
+  it('follows the app’s language', async () => {
+    await show({ language: 'ru' });
+    expect(options().slice(1).map(o => o[1])).toEqual([
+      'Русский, modal.settings.voice_woman', 'Американский английский, modal.settings.voice_woman',
+      'Британский английский, modal.settings.voice_man', 'Немецкий',
+    ]);
+  });
+
+  it('still lists the voices when Apple does not say who is who', async () => {
+    appleVoices.mockRejectedValue(new Error('no'));
+    await show();
+    expect(options().slice(1).map(o => o[1])).toEqual(['American English', 'British English', 'German', 'Russian']);
   });
 });

@@ -226,7 +226,8 @@ class VoiceService {
 
 export interface DeviceVoice {
   lang: string;   // BCP 47, e.g. 'de-DE'
-  name: string;
+  name: string;   // In words, e.g. 'British English'
+  gender?: 'man' | 'woman';
 }
 
 /** Our own Android code: android/app/src/main/java/com/azatkooman/speakeasy/DeviceVoicesPlugin.java */
@@ -239,17 +240,33 @@ const onAndroid = () => Capacitor.getPlatform?.() === 'android';
 /** Set up on first use, which is only ever on Android. */
 const androidVoices = () => (deviceVoices ??= registerPlugin<DeviceVoicesPlugin>('DeviceVoices'));
 
-/** Android names its voices "ru-ru-x-rud-local", so a language goes by its own name instead. */
+/** A language in words, starting with a capital: 'British English', 'Британский английский'. */
 const languageName = (lang: string, uiLang: string): string => {
   try {
-    return new Intl.DisplayNames([uiLang], { type: 'language', languageDisplay: 'standard' }).of(lang) ?? lang;
+    const name = new Intl.DisplayNames([uiLang], { type: 'language' }).of(lang) ?? lang;
+    return name.charAt(0).toLocaleUpperCase(uiLang) + name.slice(1);
   } catch {
     return lang;
   }
 };
+const baseOf = (lang: string) => lang.split('-')[0].toLowerCase();
+
+/** Apple says whether a voice is a man or a woman. Android and browsers do not. */
+const appleGenders = async (): Promise<Map<string, DeviceVoice['gender']>> => {
+  const genders = new Map<string, DeviceVoice['gender']>();
+  if (Capacitor.getPlatform?.() !== 'ios') return genders;
+  try {
+    for (const v of (await SpeechSynthesis.getVoices()).voices) {
+      if (v.gender === 'male') genders.set(`${v.language} ${v.name}`, 'man');
+      if (v.gender === 'female') genders.set(`${v.language} ${v.name}`, 'woman');
+    }
+  } catch { /* the list is still useful without it */ }
+  return genders;
+};
 
 /**
- * The languages this device can actually speak, one entry each.
+ * The languages this device can actually speak, one entry each: the voice that
+ * will be used for it. The app's own language comes first.
  *
  * Android is asked through our own plugin, because its web view has no speech
  * API. Everywhere else the web view knows. Returns an empty list rather than
@@ -257,15 +274,22 @@ const languageName = (lang: string, uiLang: string): string => {
  */
 export const listDeviceVoices = async (uiLang: string): Promise<DeviceVoice[]> => {
   try {
-    const found: DeviceVoice[] = onAndroid()
-      ? (await androidVoices().getVoices()).voices.map(v => ({ lang: v.lang, name: languageName(v.lang, uiLang) }))
-      : (window.speechSynthesis?.getVoices() ?? []).map(v => ({ lang: v.lang, name: v.name || v.lang }));
-    const byLang = new Map<string, DeviceVoice>();
+    const found = onAndroid()
+      ? (await androidVoices().getVoices()).voices.map(v => ({ lang: v.lang, voice: '' }))
+      : (window.speechSynthesis?.getVoices() ?? []).map(v => ({ lang: v.lang, voice: v.name }));
+    const voiceOf = new Map<string, string>();
     for (const v of found) {
       const lang = (v.lang || '').replace('_', '-');
-      if (lang && !byLang.has(lang)) byLang.set(lang, { ...v, lang });
+      if (lang && !voiceOf.has(lang)) voiceOf.set(lang, v.voice);
     }
-    return [...byLang.values()].sort((a, b) => a.lang.localeCompare(b.lang));
+    const genders = await appleGenders();
+    const langs = [...voiceOf.keys()];
+    return langs.map((lang): DeviceVoice => {
+      // The country only matters where there is more than one: 'Russian', but 'British English'.
+      const alone = langs.filter(l => baseOf(l) === baseOf(lang)).length === 1;
+      return { lang, name: languageName(alone ? baseOf(lang) : lang, uiLang), gender: genders.get(`${lang} ${voiceOf.get(lang)}`) };
+    }).sort((a, b) =>
+      Number(baseOf(b.lang) === uiLang) - Number(baseOf(a.lang) === uiLang) || a.name.localeCompare(b.name, uiLang));
   } catch {
     return [];
   }
