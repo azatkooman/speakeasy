@@ -1,6 +1,6 @@
 
 import { AppLanguage } from '../types';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { SpeechSynthesis } from '@capgo/capacitor-speech-synthesis';
 import { getLanguageOption } from '../utils/languages';
 
@@ -224,35 +224,55 @@ class VoiceService {
   }
 }
 
-/**
- * The voices this device can actually speak with.
- *
- * Read through the WebView's speech API even on Android, where the native
- * plugin does the speaking: the plugin has no list of its own, and both draw on
- * the same installed engines. Returns an empty list rather than throwing when
- * speech is unavailable, so Settings can say so instead of breaking.
- */
 export interface DeviceVoice {
   lang: string;   // BCP 47, e.g. 'de-DE'
   name: string;
 }
 
-export const listDeviceVoices = (): DeviceVoice[] => {
+/** Our own Android code: android/app/src/main/java/com/azatkooman/speakeasy/DeviceVoicesPlugin.java */
+interface DeviceVoicesPlugin {
+  getVoices(): Promise<{ voices: { id: string; lang: string }[] }>;
+  openSettings(): Promise<void>;
+}
+let deviceVoices: DeviceVoicesPlugin | undefined;
+const onAndroid = () => Capacitor.getPlatform?.() === 'android';
+/** Set up on first use, which is only ever on Android. */
+const androidVoices = () => (deviceVoices ??= registerPlugin<DeviceVoicesPlugin>('DeviceVoices'));
+
+/** Android names its voices "ru-ru-x-rud-local", so a language goes by its own name instead. */
+const languageName = (lang: string, uiLang: string): string => {
   try {
-    if (typeof window === 'undefined' || !window.speechSynthesis) return [];
-    const seen = new Set<string>();
-    const out: DeviceVoice[] = [];
-    for (const v of window.speechSynthesis.getVoices()) {
-      if (!v.lang) continue;
-      const lang = v.lang.replace('_', '-');
-      if (seen.has(lang)) continue;
-      seen.add(lang);
-      out.push({ lang, name: v.name || lang });
+    return new Intl.DisplayNames([uiLang], { type: 'language', languageDisplay: 'standard' }).of(lang) ?? lang;
+  } catch {
+    return lang;
+  }
+};
+
+/**
+ * The languages this device can actually speak, one entry each.
+ *
+ * Android is asked through our own plugin, because its web view has no speech
+ * API. Everywhere else the web view knows. Returns an empty list rather than
+ * throwing when speech is unavailable, so Settings can say so instead of breaking.
+ */
+export const listDeviceVoices = async (uiLang: string): Promise<DeviceVoice[]> => {
+  try {
+    const found: DeviceVoice[] = onAndroid()
+      ? (await androidVoices().getVoices()).voices.map(v => ({ lang: v.lang, name: languageName(v.lang, uiLang) }))
+      : (window.speechSynthesis?.getVoices() ?? []).map(v => ({ lang: v.lang, name: v.name || v.lang }));
+    const byLang = new Map<string, DeviceVoice>();
+    for (const v of found) {
+      const lang = (v.lang || '').replace('_', '-');
+      if (lang && !byLang.has(lang)) byLang.set(lang, { ...v, lang });
     }
-    return out.sort((a, b) => a.lang.localeCompare(b.lang));
+    return [...byLang.values()].sort((a, b) => a.lang.localeCompare(b.lang));
   } catch {
     return [];
   }
 };
+
+/** Only Android lets an app open the screen where voices are added. */
+export const canOpenVoiceSettings = (): boolean => onAndroid();
+export const openVoiceSettings = (): Promise<void> => androidVoices().openSettings().catch(() => {});
 
 export const voiceService = new VoiceService();

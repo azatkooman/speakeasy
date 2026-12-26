@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Monitor, Volume2, Grid, Languages, Sparkles, AlertTriangle, Home, Palette, Hand, ScanLine, BookPlus, Check, Download, Upload, Save, ChevronRight, ShieldCheck, ExternalLink } from 'lucide-react';
 import { AppSettings } from '../types';
-import { voiceService, listDeviceVoices, DeviceVoice } from '../services/voice';
+import { voiceService, listDeviceVoices, canOpenVoiceSettings, openVoiceSettings, DeviceVoice } from '../services/voice';
 import { LANGUAGES, getLanguageOption } from '../utils/languages';
 import Dialog from './Dialog.tsx';
 import { useSpeakEasy } from '../contexts/SpeakEasyContext.tsx';
@@ -65,14 +65,23 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
   const [voices, setVoices] = useState<DeviceVoice[]>([]);
   useEffect(() => {
     if (!isOpen) return;
-    const refresh = () => setVoices(listDeviceVoices());
+    let open = true;
+    const refresh = () => { void listDeviceVoices(settings.language).then(v => { if (open) setVoices(v); }); };
     refresh();
-    // Android populates the list asynchronously after the engine wakes up.
+    // A parent may come back from the device's settings with a new voice.
+    const onReturn = () => { if (document.visibilityState !== 'hidden') refresh(); };
+    document.addEventListener('visibilitychange', onReturn);
+    // The browser fills its list some time after the first question.
     const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
     synth?.addEventListener?.('voiceschanged', refresh);
     const retry = window.setTimeout(refresh, 600);
-    return () => { synth?.removeEventListener?.('voiceschanged', refresh); window.clearTimeout(retry); };
-  }, [isOpen]);
+    return () => {
+      open = false;
+      document.removeEventListener('visibilitychange', onReturn);
+      synth?.removeEventListener?.('voiceschanged', refresh);
+      window.clearTimeout(retry);
+    };
+  }, [isOpen, settings.language]);
 
   const [busy, setBusy] = useState<null | 'export' | 'import'>(null);
   // Kept as a function of `t`, not as text: a restore switches to the restored
@@ -311,6 +320,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border-2 border-slate-200 bg-white font-bold text-slate-700 focus:border-primary focus:outline-none"
                    >
                      <option value="">{t('modal.settings.voice_language_default')}</option>
+                     {settings.speechVoiceLang && !voices.some(v => v.lang === settings.speechVoiceLang) && (
+                       <option value={settings.speechVoiceLang}>{settings.speechVoiceLang}</option>
+                     )}
                      {voices.map(v => (
                        <option key={v.lang} value={v.lang}>{v.lang} — {v.name}</option>
                      ))}
@@ -320,6 +332,19 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                        ? t('modal.settings.voice_language_none')
                        : t('modal.settings.voice_language_desc')}
                    </p>
+                   {canOpenVoiceSettings() && (
+                     <>
+                       <button
+                         type="button"
+                         onClick={() => { void openVoiceSettings(); }}
+                         className="mt-3 w-full min-h-[44px] px-3 py-2 rounded-xl border-2 border-slate-200 font-bold text-slate-700 flex items-center justify-center gap-2 hover:border-indigo-600 hover:text-indigo-700 active:scale-95 transition-all"
+                       >
+                         <span>{t('modal.settings.voices_on_device')}</span>
+                         <ExternalLink size={16} className="shrink-0" aria-hidden="true" />
+                       </button>
+                       <p className="mt-2 text-xs text-slate-400 font-medium">{t('modal.settings.voices_on_device_desc')}</p>
+                     </>
+                   )}
                 </div>
 
                 {/* Speak on tap. Off lets a child learn to bring the card to a person. */}

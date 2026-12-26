@@ -52,6 +52,9 @@ key), so it has to survive every visual change.
 - Spelling keyboard with predictions drawn from the child's own cards, shown with their pictures. A
   typed word that is a card adds the card itself, with its picture and recording
 - Text-to-speech, or a parent's own recorded audio per card
+- The voice can speak another language than the app. Android's web view has no speech API, so our own
+  small plugin (`DeviceVoicesPlugin.java`) lists the voices that are installed and work offline, and
+  opens the device's voice settings, where more can be added
 
 **Access**
 - Three ways to choose a card: on release (droppable), on touch, or a hold with adjustable dwell

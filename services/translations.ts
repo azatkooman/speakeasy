@@ -114,6 +114,8 @@ export type TranslationKey =
   | 'modal.settings.voice_language_default'
   | 'modal.settings.voice_language_desc'
   | 'modal.settings.voice_language_none'
+  | 'modal.settings.voices_on_device'
+  | 'modal.settings.voices_on_device_desc'
   | 'profile.restore'
   | 'profile.restore_desc'
   | 'modal.settings.backup'
@@ -499,6 +501,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.voice_language_default': 'Phone voice, app language',
     'modal.settings.voice_language_desc': 'All voices come from the phone\'s speech engine, not from {app}. If a word sounds wrong, record it on the card. Pick any voice installed on this device, even one the app is not translated into. Use it when a card is spelled the way a different language sounds it out.',
     'modal.settings.voice_language_none': 'No voices found on this device yet. Install a voice in the system settings, then reopen this screen.',
+    'modal.settings.voices_on_device': 'Voices on this device',
+    'modal.settings.voices_on_device_desc': 'Opens the device settings, where you can add a language or change the voice.',
     'profile.restore': 'Restore from a backup',
     'profile.restore_desc': 'Moving from another tablet? Bring the boards across instead of starting again.',
     'modal.settings.backup': 'Backup',
@@ -892,6 +896,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.voice_language_default': 'Голос телефона, язык приложения',
     'modal.settings.voice_language_desc': 'Все голоса берутся из речевого движка телефона, а не из {app}. Если слово звучит неправильно, запишите его на карточке. Выберите любой голос, установленный на устройстве, даже если приложение не переведено на этот язык. Это нужно, когда карточка записана по произношению другого языка.',
     'modal.settings.voice_language_none': 'На устройстве пока не найдено голосов. Установите голос в настройках системы и откройте этот экран снова.',
+    'modal.settings.voices_on_device': 'Голоса на этом устройстве',
+    'modal.settings.voices_on_device_desc': 'Откроются настройки устройства. Там можно добавить язык или сменить голос.',
     'profile.restore': 'Восстановить из копии',
     'profile.restore_desc': 'Переходите с другого планшета? Перенесите доски вместо того, чтобы начинать заново.',
     'modal.settings.backup': 'Резервная копия',
@@ -1285,6 +1291,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.voice_language_default': 'Voix du téléphone, langue de l’app',
     'modal.settings.voice_language_desc': 'Toutes les voix viennent du moteur vocal du téléphone, pas de {app}. Si un mot sonne mal, enregistrez-le sur la carte. Choisissez n’importe quelle voix installée sur cet appareil, même dans une langue où l’application n’est pas traduite. Utile quand une carte est écrite selon la prononciation d’une autre langue.',
     'modal.settings.voice_language_none': 'Aucune voix trouvée sur cet appareil. Installez une voix dans les réglages du système, puis rouvrez cet écran.',
+    'modal.settings.voices_on_device': 'Voix de cet appareil',
+    'modal.settings.voices_on_device_desc': 'Ouvre les réglages de l’appareil, où vous pouvez ajouter une langue ou changer de voix.',
     'profile.restore': 'Restaurer une sauvegarde',
     'profile.restore_desc': 'Vous changez de tablette ? Transférez les tableaux au lieu de tout recommencer.',
     'modal.settings.backup': 'Sauvegarde',
@@ -1678,6 +1686,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.voice_language_default': 'Voz del teléfono, idioma de la app',
     'modal.settings.voice_language_desc': 'Todas las voces vienen del motor de voz del teléfono, no de {app}. Si una palabra suena mal, grábela en la tarjeta. Elija cualquier voz instalada en el dispositivo, incluso en un idioma al que la app no está traducida. Sirve cuando una tarjeta está escrita según la pronunciación de otro idioma.',
     'modal.settings.voice_language_none': 'No se encontraron voces en este dispositivo. Instale una voz en los ajustes del sistema y vuelva a abrir esta pantalla.',
+    'modal.settings.voices_on_device': 'Voces de este dispositivo',
+    'modal.settings.voices_on_device_desc': 'Abre los ajustes del dispositivo, donde puede añadir un idioma o cambiar la voz.',
     'profile.restore': 'Restaurar desde una copia',
     'profile.restore_desc': '¿Cambias de tableta? Trae los tableros en lugar de empezar de nuevo.',
     'modal.settings.backup': 'Copia de seguridad',
@@ -2071,6 +2081,8 @@ const translations: Record<AppLanguage, Record<TranslationKey, string>> = {
     'modal.settings.voice_language_default': 'Handy-Stimme, App-Sprache',
     'modal.settings.voice_language_desc': 'Alle Stimmen kommen von der Sprachausgabe des Handys, nicht von {app}. Wenn ein Wort falsch klingt, nehmen Sie es auf der Karte auf. Wählen Sie eine beliebige Stimme, die auf diesem Gerät installiert ist, auch in einer Sprache, in die die App nicht übersetzt ist. Nützlich, wenn eine Karte so geschrieben ist, wie eine andere Sprache sie ausspricht.',
     'modal.settings.voice_language_none': 'Auf diesem Gerät wurden noch keine Stimmen gefunden. Installieren Sie eine Stimme in den Systemeinstellungen und öffnen Sie diese Seite dann erneut.',
+    'modal.settings.voices_on_device': 'Stimmen auf diesem Gerät',
+    'modal.settings.voices_on_device_desc': 'Öffnet die Einstellungen des Geräts. Dort können Sie eine Sprache hinzufügen oder die Stimme ändern.',
     'profile.restore': 'Aus einer Sicherung wiederherstellen',
     'profile.restore_desc': 'Wechseln Sie von einem anderen Tablet? Nehmen Sie die Tafeln mit, statt neu anzufangen.',
     'modal.settings.backup': 'Sicherung',
