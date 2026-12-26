@@ -36,11 +36,18 @@ if (!args.out || !args.photo || !DEVICE) {
   process.exit(2);
 }
 
+/**
+ * Makes the app show the name and logo of a platform. Only the answer to "which
+ * platform is this" changes: Capacitor keeps working as in a browser.
+ */
+const actAs = (platform) => platform && `window.Capacitor = Object.defineProperty({}, 'getPlatform', {
+  get: () => () => ${JSON.stringify(platform)}, set() {}, enumerable: true, configurable: false });`;
+
 async function captureLocale(locale) {
   const code = LOCALES[locale];
   const dir = join(resolve(args.out), locale, DEVICE.raw);
   mkdirSync(dir, { recursive: true });
-  const p = await launch({ lang: locale, ...DEVICE.window });
+  const p = await launch({ lang: locale, initScript: actAs(DEVICE.platform), ...DEVICE.window });
   const shot = async (name) => {
     if (!DEVICE.shots.includes(name)) return; await sleep(700); await p.screenshot(join(dir, `${name}.png`)); console.log(`  ${locale}/${name}`); };
   const t = (key) => p.eval(`import('/services/translations.ts').then(m => m.getTranslation(${JSON.stringify(code)}, ${JSON.stringify(key)}))`);
@@ -85,6 +92,12 @@ async function captureLocale(locale) {
       throw new Error(`${locale}: app is not in ${code}. Page starts: ${body.slice(0, 200)}`);
     }
     await p.click(await byText(await t('onboarding.dismiss')));
+
+    // The name decides what families look for in the store, so never picture the wrong one.
+    const name = await p.eval("import('/utils/appName.ts').then(m => m.appName())");
+    const sparrow = await p.eval("!!document.querySelector('img[data-app-logo]')");
+    const wanted = DEVICE.platform === 'ios';
+    if (name !== (wanted ? 'Sparrow' : 'SpeakEasy') || sparrow !== wanted) throw new Error(`${locale}: the app shows as ${name}`);
 
     // 01: a folder full of symbols.
     await openFolder('folder.default.food');

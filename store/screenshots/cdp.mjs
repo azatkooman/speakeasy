@@ -14,9 +14,10 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Start a headless Chrome and return a Page.
- * @param {{ lang?: string, width?: number, height?: number, scale?: number, mobile?: boolean, extraArgs?: string[] }} opts
+ * @param {{ lang?: string, width?: number, height?: number, scale?: number, mobile?: boolean, extraArgs?: string[], initScript?: string }} opts
+ * `initScript` runs in every page before the page's own code.
  */
-export async function launch({ lang = 'en-US', width = 412, height = 732, scale = 3, mobile = true, extraArgs = [] } = {}) {
+export async function launch({ lang = 'en-US', width = 412, height = 732, scale = 3, mobile = true, extraArgs = [], initScript } = {}) {
   const userDataDir = mkdtempSync(join(tmpdir(), 'speakeasy-shots-chrome-'));
   const proc = spawn(CHROME, [
     '--headless=new',
@@ -107,6 +108,7 @@ export async function launch({ lang = 'en-US', width = 412, height = 732, scale 
   }
 
   await send('Page.enable');
+  if (initScript) await send('Page.addScriptToEvaluateOnNewDocument', { source: initScript });
   await send('Runtime.enable');
   await send('DOM.enable');
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile });

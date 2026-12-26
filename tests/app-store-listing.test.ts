@@ -30,6 +30,12 @@ describe.each(LOCALES)('App Store text %s', (locale) => {
     }
   });
 
+  it('uses the new name, and only that', () => {
+    expect(text.Name).toBe('Sparrow AAC');
+    expect(text.Description).toContain('Sparrow AAC');
+    expect(all).not.toMatch(/speakeasy/i);
+  });
+
   it('does not name other stores or systems, which Apple rejects', () => {
     expect(all).not.toMatch(/android|google|play store/i);
     expect(all).not.toMatch(PHONE[locale]);
@@ -61,6 +67,11 @@ describe.each(LOCALES)('App Store text %s', (locale) => {
 });
 
 describe('App Store pictures', () => {
+  it('show the app as it is on an iPhone, and the Google Play ones as it is on Android', () => {
+    expect([DEVICES.iphone.platform, DEVICES.ipad.platform]).toEqual(['ios', 'ios']);
+    expect([DEVICES.phone.platform, DEVICES.tablet.platform]).toEqual(['android', 'android']);
+  });
+
   it('have the sizes and count Apple takes, in order', () => {
     expect(DEVICES.iphone.picture).toEqual({ width: 1320, height: 2868 });
     expect(DEVICES.ipad.picture).toEqual({ width: 2752, height: 2064 });

@@ -1,5 +1,5 @@
 # Name
-SpeakEasy AAC
+Sparrow AAC
 
 # Subtitle
 Tarjetas que hablan
@@ -13,7 +13,7 @@ CAA,SAAC,autismo,TEA,comunicación,pictogramas,habla,logopedia,no verbal,afasia,
 # Description
 Dale voz a las personas que quieres.
 
-SpeakEasy AAC ayuda a niños y adultos a los que les cuesta hablar a decir lo que quieren, lo que necesitan y lo que sienten. Es una app de comunicación aumentativa y alternativa (CAA). Toca una imagen y el iPhone o el iPad dice la palabra en voz alta. Toca varias seguidas y formas una frase entera. Sirve para un niño pequeño que aprende sus primeras palabras, para un niño con autismo que aún no habla o para un adulto que vuelve a aprender a hablar después de un ictus.
+Sparrow AAC ayuda a niños y adultos a los que les cuesta hablar a decir lo que quieren, lo que necesitan y lo que sienten. Es una app de comunicación aumentativa y alternativa (CAA). Toca una imagen y el iPhone o el iPad dice la palabra en voz alta. Toca varias seguidas y formas una frase entera. Sirve para un niño pequeño que aprende sus primeras palabras, para un niño con autismo que aún no habla o para un adulto que vuelve a aprender a hablar después de un ictus.
 
 Lista desde el primer minuto
 Un tablero nuevo ya trae 90 palabras de uso diario, cada una con un pictograma claro, ordenadas en carpetas: gente, acciones, comida, lugares y tiempo. El color de cada tarjeta depende del tipo de palabra, y eso ayuda a encontrar palabras y a formar frases. El tablero es igual cada día, así el niño aprende dónde está cada palabra.
@@ -44,7 +44,7 @@ Privada y sin anuncios
 • Funciona sin internet si el dispositivo tiene una voz para tu idioma. Solo la búsqueda de pictogramas, al crear una tarjeta nueva, necesita conexión.
 
 Para quién es
-SpeakEasy AAC puede ayudar a personas con:
+Sparrow AAC puede ayudar a personas con:
 • Autismo (TEA)
 • Apraxia del habla infantil
 • Síndrome de Down
@@ -52,6 +52,6 @@ SpeakEasy AAC puede ayudar a personas con:
 • Afasia después de un ictus o un traumatismo craneal
 • Parálisis cerebral y otras situaciones en las que hablar cuesta
 
-SpeakEasy AAC es una herramienta de comunicación. No sustituye al logopeda y funciona muy bien junto a la terapia.
+Sparrow AAC es una herramienta de comunicación. No sustituye al logopeda y funciona muy bien junto a la terapia.
 
 Pictogramas de ARASAAC (arasaac.org), creados por Sergio Palao, propiedad del Gobierno de Aragón, con licencia CC BY-NC-SA 4.0.

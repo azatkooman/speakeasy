@@ -1,5 +1,5 @@
 # Name
-SpeakEasy AAC
+Sparrow AAC
 
 # Subtitle
 Des images qui parlent
@@ -13,7 +13,7 @@ CAA,autisme,TSA,communication,pictogramme,parole,orthophonie,non verbal,aphasie,
 # Description
 Donnez une voix à ceux que vous aimez.
 
-SpeakEasy AAC aide les enfants et les adultes qui ont du mal à parler à dire ce qu'ils veulent, ce dont ils ont besoin et ce qu'ils ressentent. C'est une application de communication alternative et améliorée (CAA). Touchez une image et l'iPhone ou l'iPad dit le mot à voix haute. Touchez-en plusieurs à la suite pour former une phrase entière. Elle convient à un tout-petit qui apprend ses premiers mots, à un enfant autiste qui ne parle pas encore ou à un adulte qui réapprend à parler après un AVC.
+Sparrow AAC aide les enfants et les adultes qui ont du mal à parler à dire ce qu'ils veulent, ce dont ils ont besoin et ce qu'ils ressentent. C'est une application de communication alternative et améliorée (CAA). Touchez une image et l'iPhone ou l'iPad dit le mot à voix haute. Touchez-en plusieurs à la suite pour former une phrase entière. Elle convient à un tout-petit qui apprend ses premiers mots, à un enfant autiste qui ne parle pas encore ou à un adulte qui réapprend à parler après un AVC.
 
 Prête dès la première minute
 Un nouveau tableau contient déjà 90 mots du quotidien, chacun avec un pictogramme clair, rangés dans des dossiers : personnes, actions, nourriture, lieux, temps. La couleur de chaque carte dépend du type de mot, ce qui aide à trouver les mots et à construire des phrases. Le tableau reste le même chaque jour, et l'enfant apprend où se trouve chaque mot.
@@ -44,7 +44,7 @@ Privée et sans publicité
 • Fonctionne sans internet, si l'appareil a une voix pour votre langue. Seule la recherche de pictogrammes, quand vous créez une carte, demande une connexion.
 
 Pour qui ?
-SpeakEasy AAC peut aider les personnes avec :
+Sparrow AAC peut aider les personnes avec :
 • Autisme (TSA)
 • Dyspraxie verbale
 • Trisomie 21
@@ -52,6 +52,6 @@ SpeakEasy AAC peut aider les personnes avec :
 • Aphasie après un AVC ou un traumatisme crânien
 • Paralysie cérébrale et autres situations où parler est difficile
 
-SpeakEasy AAC est un outil de communication. Il ne remplace pas un orthophoniste et s'utilise très bien en complément.
+Sparrow AAC est un outil de communication. Il ne remplace pas un orthophoniste et s'utilise très bien en complément.
 
 Pictogrammes ARASAAC (arasaac.org), créés par Sergio Palao, propriété du Gouvernement d'Aragon, sous licence CC BY-NC-SA 4.0.

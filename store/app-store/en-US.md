@@ -1,5 +1,5 @@
 # Name
-SpeakEasy AAC
+Sparrow AAC
 
 # Subtitle
 Picture cards that talk
@@ -13,7 +13,7 @@ autism,nonverbal,speech,therapy,communication,board,symbols,talker,apraxia,aphas
 # Description
 Give a voice to the people you love.
 
-SpeakEasy AAC helps children and adults who find speaking hard to say what they want, need and feel. Tap a picture and the iPhone or iPad says the word out loud. Tap a few in a row to build a whole sentence. It is made for a toddler learning first words, a child with autism who does not speak yet, or an adult relearning words after a stroke.
+Sparrow AAC helps children and adults who find speaking hard to say what they want, need and feel. Tap a picture and the iPhone or iPad says the word out loud. Tap a few in a row to build a whole sentence. It is made for a toddler learning first words, a child with autism who does not speak yet, or an adult relearning words after a stroke.
 
 Ready from the first minute
 A new board comes with 90 everyday words, each with a clear symbol, sorted into folders like people, actions, food, places and time. Colours follow the type of word, so they help with finding words and building sentences. The board stays the same every day, so a child learns where each word lives.
@@ -44,7 +44,7 @@ Private and free of ads
 • Works without internet, as long as the device has a voice for your language. Only the symbol search, while you make a new card, needs a connection.
 
 Who it is for
-SpeakEasy AAC can help people with:
+Sparrow AAC can help people with:
 • Autism (ASD)
 • Childhood apraxia of speech
 • Down syndrome
@@ -52,6 +52,6 @@ SpeakEasy AAC can help people with:
 • Aphasia after a stroke or brain injury
 • Cerebral palsy and other conditions that make speech hard
 
-SpeakEasy AAC is a communication tool. It does not replace a speech therapist, and works well alongside one.
+Sparrow AAC is a communication tool. It does not replace a speech therapist, and works well alongside one.
 
 Symbols by ARASAAC (arasaac.org), created by Sergio Palao, property of the Government of Aragón, licensed CC BY-NC-SA 4.0.
