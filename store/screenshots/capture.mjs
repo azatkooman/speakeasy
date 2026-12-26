@@ -161,6 +161,11 @@ async function captureLocale(locale) {
       const record = document.querySelector(${JSON.stringify(await aria('recorder.start_recording'))});
       if (!box) return true;
       const edge = box.getBoundingClientRect();
+      // Where it all fits without scrolling, keep the top, with the whole photo.
+      const scrolled = box.scrollTop;
+      box.scrollTop = 0;
+      if (record.getBoundingClientRect().bottom < edge.bottom - 24) return true;
+      box.scrollTop = scrolled;
       const cut = () => [...box.querySelectorAll('input[type=text], label')].map(e => e.getBoundingClientRect())
         .filter(r => r.top < edge.top + 2 && r.bottom > edge.top + 1);
       if (cut().length) box.scrollTop += Math.max(...cut().map(r => r.bottom)) - edge.top + 8;
